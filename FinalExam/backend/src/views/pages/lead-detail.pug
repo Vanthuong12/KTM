@@ -1,0 +1,211 @@
+extends ../layouts/main
+
+block pageHeading
+  = lead.fullName
+
+block topbarActions
+  a.btn.btn-outline.btn-sm(href="/leads") ← Danh sách
+  a.btn.btn-outline.btn-sm(href=`/leads/${lead._id}/edit`) Chỉnh sửa
+  button.btn.btn-primary.btn-sm(type="button", onclick="openModal('consultModal')") + Đặt lịch tư vấn
+
+block content
+  .grid-detail
+    //- Left Column: Profile & Stage
+    .flex(style="flex-direction:column;gap:20px;")
+      .card
+        .card-header
+          div
+            .flex.items-center.gap-2.flex-wrap
+              h3.card-title= lead.fullName
+              span.badge(class=`badge-${lead.stage}`)= STAGE_LABELS[lead.stage]
+              if lead.hasApprovedQuote
+                span.badge.badge-WON ✓ Đã chốt #{lead.approvedQuoteCode}
+            p.card-subtitle= lead.company
+          span.cell-money(style="font-size:18px;")= formatCurrencyVND(lead.estimatedValue)
+        .card-body
+          .meta-grid
+            div
+              .meta-label Điện thoại
+              .meta-value
+                a(href=`tel:${lead.phone}`)= lead.phone
+            div
+              .meta-label Email
+              .meta-value= lead.email || '—'
+            div
+              .meta-label Nguồn khách hàng
+              .meta-value= SOURCE_LABELS[lead.source] || lead.source
+            div
+              .meta-label Nhân viên phụ trách
+              .meta-value
+                if lead.assignedTo
+                  .table-avatar-row
+                    img.avatar-sm(src=lead.assignedTo.avatarUrl || '/images/avatar-sales-1.jpg', alt="")
+                    span= lead.assignedTo.name
+                else
+                  | Chưa phân công
+            div
+              .meta-label Ngày tạo
+              .meta-value= formatDateTimeVN(lead.createdAt)
+            div
+              .meta-label Cập nhật gần nhất
+              .meta-value= formatDateTimeVN(lead.updatedAt)
+
+          if lead.notes
+            .mt-4(style="padding:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;")
+              .meta-label.mb-3(style="margin-bottom:4px;") Ghi chú nhu cầu
+              div(style="color:#334155;font-size:13.5px;")= lead.notes
+
+          if lead.cardImageUrl
+            .mt-4
+              .meta-label(style="margin-bottom:8px;") Ảnh danh thiếp đính kèm
+              img(src=lead.cardImageUrl, alt="Danh thiếp", style="max-height:220px;border-radius:10px;border:1px solid #e2e8f0;")
+
+          .mt-4(style="padding-top:16px;border-top:1px solid #e2e8f0;")
+            .meta-label(style="margin-bottom:8px;") Chuyển nhanh giai đoạn cơ hội
+            .flex.gap-2.flex-wrap
+              each st in stages
+                button.btn.btn-sm(
+                  type="button",
+                  class=lead.stage === st ? 'btn-navy' : 'btn-outline',
+                  data-stage-btn=st,
+                  disabled=lead.stage === st
+                )= STAGE_LABELS[st]
+
+      //- Quotes Card
+      .card
+        .card-header
+          div
+            h3.card-title Báo giá liên quan (#{quotes.length})
+            p.card-subtitle Quản lý báo giá dự thảo và đã gửi cho khách hàng này
+          if currentUser.role === 'SALES' && !lead.hasApprovedQuote
+            a.btn.btn-outline.btn-sm(href=`/my-quotes?leadId=${lead._id}`) Tạo báo giá
+        .card-body
+          if quotes.length === 0
+            .empty-state(style="padding:20px;")
+              p Chưa có báo giá nào được gửi cho khách hàng này.
+          else
+            each q in quotes
+              .list-item
+                div
+                  a.cell-primary(href=`/quotes/${q._id}`)= `${q.quoteCode} — ${q.title}`
+                  span.cell-secondary= `Hiệu lực đến: ${formatDateVN(q.validUntil)} · NV: ${q.ownerId ? q.ownerId.name : '—'}`
+                .flex.items-center.gap-2
+                  span.cell-money= formatCurrencyVND(q.totalAmount)
+                  span.badge(class=`badge-${q.status}`)= QUOTE_STATUS_LABELS[q.status]
+
+    //- Right Column: Consultations Timeline
+    .card
+      .card-header
+        div
+          h3.card-title Lịch sử tư vấn (#{consultations.length})
+          p.card-subtitle Các cuộc gặp và ghi nhận kết quả
+        button.btn.btn-outline.btn-sm(type="button", onclick="openModal('consultModal')") + Thêm
+      .card-body
+        if consultations.length === 0
+          .empty-state(style="padding:20px;")
+            p Chưa có lịch tư vấn nào.
+        else
+          each c in consultations
+            div(style="padding:14px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:12px;background:#fff;")
+              .flex.justify-between.items-center.gap-2.mb-3(style="margin-bottom:6px;")
+                strong(style="color:#0f2a4a;font-size:13.5px;")= c.title
+                span.badge(class=`badge-${c.status}`)= CONSULTATION_STATUS_LABELS[c.status]
+              div.cell-secondary(style="margin-bottom:6px;")= `🕒 ${formatDateTimeVN(c.scheduledAt)} · ${MEETING_TYPE_LABELS[c.meetingType]}`
+              div.cell-secondary(style="margin-bottom:6px;")= `📍 ${c.location}`
+              if c.agenda
+                div(style="font-size:12.5px;color:#475569;margin-top:6px;")= c.agenda
+              if c.outcome
+                div.alert.alert-success(style="margin:8px 0 0;padding:8px 10px;font-size:12.5px;")
+                  strong Kết quả:
+                  |  #{c.outcome}
+
+  //- Modal: Add Consultation
+  #consultModal.modal-backdrop
+    .modal-dialog
+      .modal-head
+        h3 Đặt lịch tư vấn cho #{lead.fullName}
+        button.btn.btn-ghost.btn-sm(type="button", onclick="closeModal('consultModal')") ✕
+      form#consultForm
+        .modal-body
+          #consultErr.alert.alert-danger.hidden
+          input(type="hidden", name="leadId", value=lead._id)
+          .form-group
+            label.form-label Tiêu đề buổi tư vấn
+              span.req *
+            input.form-control(type="text", name="title", required, placeholder="vd: Demo giải pháp ApexCRM gói Pro")
+          .form-grid
+            .form-group
+              label.form-label Thời gian hẹn
+                span.req *
+              input.form-control(type="datetime-local", name="scheduledAt", required)
+            .form-group
+              label.form-label Hình thức
+              select.form-control(name="meetingType")
+                each mt in meetingTypes
+                  option(value=mt)= MEETING_TYPE_LABELS[mt]
+          .form-group
+            label.form-label Địa điểm / Link họp
+            input.form-control(type="text", name="location", value="Văn phòng khách hàng")
+          .form-group
+            label.form-label Nội dung chuẩn bị (Agenda)
+            textarea.form-control(name="agenda", placeholder="Các nội dung cần trình bày với khách...")
+        .modal-foot
+          button.btn.btn-outline(type="button", onclick="closeModal('consultModal')") Hủy
+          button#consultSaveBtn.btn.btn-primary(type="submit") Lưu lịch tư vấn
+
+block scripts
+  script.
+    const leadId = !{JSON.stringify(lead._id.toString())};
+
+    // Quick stage switcher
+    document.querySelectorAll('[data-stage-btn]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const stage = btn.dataset.stageBtn;
+        btn.disabled = true;
+        try {
+          await window.apiFetch(`/api/leads/${leadId}/stage`, {
+            method: 'PUT',
+            body: { stage },
+          });
+          window.showToast('Đã cập nhật giai đoạn cơ hội!', 'success');
+          setTimeout(() => window.location.reload(), 450);
+        } catch (err) {
+          window.showToast(err.message, 'error');
+          btn.disabled = false;
+        }
+      });
+    });
+
+    // Consultation modal submit
+    const cForm = document.getElementById('consultForm');
+    const cErr = document.getElementById('consultErr');
+    const cBtn = document.getElementById('consultSaveBtn');
+    const defaultDt = new Date(Date.now() + 24 * 3600 * 1000);
+    defaultDt.setHours(9, 30, 0, 0);
+    cForm.scheduledAt.value = new Date(defaultDt.getTime() - defaultDt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+    cForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      cErr.classList.add('hidden');
+      cBtn.disabled = true;
+      try {
+        await window.apiFetch('/api/consultations', {
+          method: 'POST',
+          body: {
+            leadId: cForm.leadId.value,
+            title: cForm.title.value.trim(),
+            scheduledAt: new Date(cForm.scheduledAt.value).toISOString(),
+            meetingType: cForm.meetingType.value,
+            location: cForm.location.value.trim(),
+            agenda: cForm.agenda.value.trim(),
+          },
+        });
+        window.showToast('Đã tạo lịch tư vấn thành công!', 'success');
+        window.location.reload();
+      } catch (err) {
+        cErr.textContent = err.message;
+        cErr.classList.remove('hidden');
+      } finally {
+        cBtn.disabled = false;
+      }
+    });

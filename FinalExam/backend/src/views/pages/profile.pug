@@ -1,0 +1,154 @@
+extends ../layouts/main
+
+block pageHeading
+  | Thông tin cá nhân &amp; Hồ sơ
+
+block content
+  .grid-detail
+    .card
+      .card-header
+        div
+          h3.card-title Hồ sơ người dùng
+          p.card-subtitle Chỉnh sửa tên hiển thị, số điện thoại, phòng ban và ảnh đại diện
+      .card-body
+        .flex.items-center.gap-3.mb-4(style="padding-bottom:18px;border-bottom:1px solid var(--border);")
+          img#avatarPreview.avatar-lg(src=profile.avatarUrl || '/images/avatar-admin.jpg', alt=profile.name)
+          div
+            h3(style="margin:0;font-size:20px;color:var(--heading);")= profile.name
+            div.cell-secondary(style="margin:3px 0 6px;")= profile.email
+            if profile.role === 'ADMIN'
+              span.badge.badge-super SUPER ADMIN · Quản trị viên hệ thống
+            else
+              span.badge.badge-role SALES REP · Nhân viên kinh doanh
+
+        #profileErr.alert.alert-danger.hidden
+        #profileOk.alert.alert-success.hidden
+
+        form#profileForm(enctype="multipart/form-data")
+          .form-grid
+            .form-group
+              label.form-label(for="name") Tên hiển thị
+                span.req *
+              input#name.form-control(type="text", name="name", value=profile.name, required)
+            .form-group
+              label.form-label(for="phone") Số điện thoại
+              input#phone.form-control(type="tel", name="phone", value=profile.phone || '')
+          .form-group
+            label.form-label(for="department") Phòng ban / Chức vụ
+            input#department.form-control(type="text", name="department", value=profile.department || '')
+          .form-group
+            label.form-label(for="avatar") Cập nhật ảnh đại diện (JPG/PNG/WebP, ≤ 5MB)
+            input#avatar.form-control(type="file", name="avatar", accept="image/jpeg,image/png,image/webp")
+
+          .flex(style="justify-content:flex-end;margin-top:12px;")
+            button#saveProfileBtn.btn.btn-primary(type="submit") Lưu thay đổi hồ sơ
+
+    .card
+      .card-header
+        div
+          h3.card-title Bảo mật &amp; Đổi mật khẩu
+          p.card-subtitle Mật khẩu được băm an toàn bằng bcryptjs trong MongoDB
+      .card-body
+        #pwErr.alert.alert-danger.hidden
+        #pwOk.alert.alert-success.hidden
+
+        form#pwForm
+          .form-group
+            label.form-label(for="currentPassword") Mật khẩu hiện tại
+              span.req *
+            .input-pw-wrap
+              input#currentPassword.form-control(type="password", required, placeholder="Nhập mật khẩu đang dùng...")
+              button.pw-toggle(type="button", data-toggle-password="currentPassword", aria-label="Hiện mật khẩu")
+                svg.pw-eye(width="16", height="16", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                  path(d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z")
+                  circle(cx="12", cy="12", r="3")
+                svg.pw-eye-off.hidden(width="16", height="16", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                  line(x1="1", y1="1", x2="23", y2="23")
+          .form-group
+            label.form-label(for="newPassword") Mật khẩu mới (≥ 6 ký tự)
+              span.req *
+            .input-pw-wrap
+              input#newPassword.form-control(type="password", required, minlength="6", placeholder="Nhập mật khẩu mới...")
+              button.pw-toggle(type="button", data-toggle-password="newPassword", aria-label="Hiện mật khẩu")
+                svg.pw-eye(width="16", height="16", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                  path(d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z")
+                  circle(cx="12", cy="12", r="3")
+                svg.pw-eye-off.hidden(width="16", height="16", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                  line(x1="1", y1="1", x2="23", y2="23")
+          .form-group
+            label.form-label(for="confirmNewPw") Nhập lại mật khẩu mới
+              span.req *
+            input#confirmNewPw.form-control(type="password", required, placeholder="Xác nhận mật khẩu mới...")
+          button#savePwBtn.btn.btn-navy.btn-block(type="submit") Cập nhật mật khẩu
+
+        .mt-4(style="padding-top:16px;border-top:1px solid var(--border);font-size:12.5px;color:var(--text-muted);")
+          div
+            strong Ngày tạo tài khoản:
+            |  #{formatDateTimeVN(profile.createdAt)}
+          div(style="margin-top:4px;")
+            strong Cập nhật gần nhất:
+            |  #{formatDateTimeVN(profile.updatedAt)}
+
+block scripts
+  script.
+    const avatarInput = document.getElementById('avatar');
+    const preview = document.getElementById('avatarPreview');
+    avatarInput.addEventListener('change', () => {
+      const f = avatarInput.files[0];
+      if (f) preview.src = URL.createObjectURL(f);
+    });
+
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('profileErr');
+      const ok = document.getElementById('profileOk');
+      const btn = document.getElementById('saveProfileBtn');
+      err.classList.add('hidden');
+      ok.classList.add('hidden');
+
+      const fd = new FormData(e.target);
+      if (!avatarInput.files.length) fd.delete('avatar');
+
+      btn.disabled = true;
+      try {
+        await window.apiFetch('/api/profile', { method: 'PUT', body: fd });
+        ok.textContent = 'Đã lưu thay đổi hồ sơ thành công!';
+        ok.classList.remove('hidden');
+        window.showToast('Cập nhật hồ sơ thành công!', 'success');
+        setTimeout(() => window.location.reload(), 650);
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('pwForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('pwErr');
+      const ok = document.getElementById('pwOk');
+      const cur = document.getElementById('currentPassword').value;
+      const npw = document.getElementById('newPassword').value;
+      const cpw = document.getElementById('confirmNewPw').value;
+      err.classList.add('hidden');
+      ok.classList.add('hidden');
+      if (npw !== cpw) {
+        err.textContent = 'Mật khẩu mới nhập lại không khớp.';
+        err.classList.remove('hidden');
+        return;
+      }
+      try {
+        await window.apiFetch('/api/profile/password', {
+          method: 'PUT',
+          body: { currentPassword: cur, newPassword: npw },
+        });
+        e.target.reset();
+        ok.textContent = 'Đã đổi mật khẩu thành công!';
+        ok.classList.remove('hidden');
+        window.showToast('Đổi mật khẩu thành công!', 'success');
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.classList.remove('hidden');
+      }
+    });

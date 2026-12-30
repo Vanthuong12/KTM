@@ -1,0 +1,18 @@
+doctype html
+html(lang="vi")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0")
+    title Đang ngoại tuyến | ApexCRM
+    link(rel="manifest", href="/manifest.webmanifest")
+    meta(name="theme-color", content="#0F2A4A")
+    link(rel="stylesheet", href="/css/app.css")
+  body(style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;")
+    .card(style="max-width:460px;width:100%;text-align:center;")
+      .card-body(style="padding:40px 28px;")
+        img(src="/icons/icon-192.png", alt="ApexCRM", style="width:68px;height:68px;border-radius:16px;margin:0 auto 18px;")
+        h1(style="font-size:21px;font-weight:800;color:#0f2a4a;margin:0 0 8px;") Bạn đang ngoại tuyến
+        p.text-muted(style="margin:0 0 22px;") Không thể kết nối đến máy chủ ApexCRM. Vui lòng kiểm tra kết nối Wi-Fi hoặc 4G rồi thử tải lại trang.
+        .flex.gap-2(style="justify-content:center;")
+          button.btn.btn-primary(type="button", onclick="window.location.reload()") Thử kết nối lại
+          a.btn.btn-outline(href="/login") Về trang đăng nhập

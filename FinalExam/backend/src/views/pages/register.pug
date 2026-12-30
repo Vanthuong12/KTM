@@ -1,0 +1,159 @@
+doctype html
+html(lang="vi", data-theme="light")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0, viewport-fit=cover")
+    title= title || 'Đăng ký tài khoản | ApexCRM'
+    script.
+      (function(){var t=localStorage.getItem('apexcrm_theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}})();
+    link(rel="manifest", href="/manifest.webmanifest")
+    meta(name="theme-color", content="#0F2A4A")
+    link(rel="apple-touch-icon", href="/icons/apple-touch-icon.png")
+    link(rel="icon", type="image/png", href="/icons/icon-192.png")
+    link(rel="preconnect", href="https://fonts.googleapis.com")
+    link(rel="preconnect", href="https://fonts.gstatic.com", crossorigin)
+    link(rel="stylesheet", href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap")
+    link(rel="stylesheet", href="/css/app.css")
+  body
+    .login-page
+      section.login-visual
+        img.bg-photo(src="/images/hero-office.jpg", alt="Đội ngũ kinh doanh ApexCRM")
+        .login-visual-top
+          img(src="/images/app-icon.jpg", alt="ApexCRM")
+          div
+            div(style="font-size:19px;font-weight:800;letter-spacing:-0.02em;") ApexCRM
+            div(style="font-size:11.5px;color:#cbd5e1;") Enterprise Sales CRM Suite
+        .login-visual-content
+          span.feature-pill Bắt đầu trong 30 giây
+          h1 Tham gia đội ngũ kinh doanh ApexCRM trên Web &amp; Mobile
+          p Tài khoản đăng ký mới dùng chung cho Website (Không gian Sales) và ứng dụng Android (React Native / Expo).
+          .login-feature-pills
+            span.feature-pill ✓ Ghi nhận Lead tức thì
+            span.feature-pill ✓ Lập báo giá dự thảo
+            span.feature-pill ✓ Đồng bộ hai chiều
+
+      section.login-form-side
+        button.icon-btn.auth-theme-toggle(type="button", data-toggle-theme, title="Chuyển chế độ Sáng / Tối")
+          svg(data-theme-icon-moon, width="17", height="17", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+            path(d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z")
+          svg.hidden(data-theme-icon-sun, width="17", height="17", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+            circle(cx="12", cy="12", r="5")
+            line(x1="12", y1="1", x2="12", y2="3")
+            line(x1="12", y1="21", x2="12", y2="23")
+            line(x1="4.22", y1="4.22", x2="5.64", y2="5.64")
+            line(x1="18.36", y1="18.36", x2="19.78", y2="19.78")
+            line(x1="1", y1="12", x2="3", y2="12")
+            line(x1="21", y1="12", x2="23", y2="12")
+
+        .login-card
+          .login-brand
+            img(src="/images/app-icon.jpg", alt="ApexCRM Logo")
+            div
+              div(style="font-size:19px;font-weight:800;color:var(--heading);line-height:1.1;") ApexCRM
+              div(style="font-size:11.5px;color:var(--text-muted);font-weight:500;") Sales CRM – Khách hàng tiềm năng
+
+          h2 Tạo tài khoản nhân viên
+          p.subtitle Tài khoản tự đăng ký sẽ được cấp vai trò Nhân viên Kinh doanh (SALES).
+
+          #registerError.alert.alert-danger.hidden
+          #registerSuccess.alert.alert-success.hidden
+
+          form#registerForm(novalidate)
+            .form-group
+              label.form-label(for="name") Họ và tên
+                span.req *
+              input#name.form-control(type="text", name="name", placeholder="vd: Nguyễn Thảo Linh", autocomplete="name", required)
+              .field-error(data-err="name")
+
+            .form-group
+              label.form-label(for="email") Email công việc
+                span.req *
+              input#email.form-control(type="email", name="email", placeholder="vd: linh.nguyen@apexcrm.vn", autocomplete="email", required)
+              .field-error(data-err="email")
+
+            .form-group
+              label.form-label(for="phone") Số điện thoại
+              input#phone.form-control(type="tel", name="phone", placeholder="vd: 0912 345 678", autocomplete="tel")
+              .field-error(data-err="phone")
+
+            .form-grid
+              .form-group
+                label.form-label(for="password") Mật khẩu
+                  span.req *
+                .input-pw-wrap
+                  input#password.form-control(type="password", name="password", placeholder="≥ 6 ký tự", autocomplete="new-password", required)
+                  button.pw-toggle(type="button", data-toggle-password="password", aria-label="Hiện mật khẩu")
+                    svg.pw-eye(width="16", height="16", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                      path(d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z")
+                      circle(cx="12", cy="12", r="3")
+                    svg.pw-eye-off.hidden(width="16", height="16", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                      path(d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94")
+                      line(x1="1", y1="1", x2="23", y2="23")
+                .field-error(data-err="password")
+
+              .form-group
+                label.form-label(for="confirmPassword") Nhập lại mật khẩu
+                  span.req *
+                .input-pw-wrap
+                  input#confirmPassword.form-control(type="password", name="confirmPassword", placeholder="Xác nhận", autocomplete="new-password", required)
+                  button.pw-toggle(type="button", data-toggle-password="confirmPassword", aria-label="Hiện mật khẩu")
+                    svg.pw-eye(width="16", height="16", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                      path(d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z")
+                      circle(cx="12", cy="12", r="3")
+                    svg.pw-eye-off.hidden(width="16", height="16", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                      path(d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94")
+                      line(x1="1", y1="1", x2="23", y2="23")
+                .field-error(data-err="confirmPassword")
+
+            button#registerBtn.btn.btn-primary.btn-lg.btn-block(type="submit") Đăng ký tài khoản
+
+          .mt-4(style="text-align:center;font-size:13.5px;color:var(--text-secondary);")
+            | Đã có tài khoản? 
+            a(href="/login", style="font-weight:700;") Đăng nhập ngay
+
+    script(src="/js/app.js")
+    script.
+      const form = document.getElementById('registerForm');
+      const errorBox = document.getElementById('registerError');
+      const successBox = document.getElementById('registerSuccess');
+      const btn = document.getElementById('registerBtn');
+      const setErr = (f, m) => { const el = document.querySelector(`[data-err="${f}"]`); if (el) el.textContent = m || ''; };
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorBox.classList.add('hidden');
+        successBox.classList.add('hidden');
+        ['name', 'email', 'phone', 'password', 'confirmPassword'].forEach((k) => setErr(k, ''));
+
+        const name = form.name.value.trim();
+        const email = form.email.value.trim();
+        const phone = form.phone.value.trim();
+        const password = form.password.value;
+        const confirmPassword = form.confirmPassword.value;
+
+        let ok = true;
+        if (name.length < 2) { setErr('name', 'Tối thiểu 2 ký tự.'); ok = false; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setErr('email', 'Email không hợp lệ.'); ok = false; }
+        if (phone && !/^[0-9+\-\s().]{8,20}$/.test(phone)) { setErr('phone', 'SĐT không hợp lệ.'); ok = false; }
+        if (password.length < 6) { setErr('password', 'Tối thiểu 6 ký tự.'); ok = false; }
+        if (confirmPassword !== password) { setErr('confirmPassword', 'Không khớp mật khẩu.'); ok = false; }
+        if (!ok) return;
+
+        btn.disabled = true;
+        btn.textContent = 'Đang tạo tài khoản...';
+        try {
+          const res = await window.apiFetch('/api/auth/register', {
+            method: 'POST',
+            body: { name, email, phone, password },
+          });
+          localStorage.setItem('apexcrm_token', res.data.token);
+          successBox.textContent = 'Đăng ký thành công! Đang chuyển hướng vào không gian Sales...';
+          successBox.classList.remove('hidden');
+          setTimeout(() => { window.location.href = '/my-quotes'; }, 450);
+        } catch (err) {
+          errorBox.textContent = err.message || 'Đăng ký thất bại.';
+          errorBox.classList.remove('hidden');
+          btn.disabled = false;
+          btn.textContent = 'Đăng ký tài khoản';
+        }
+      });

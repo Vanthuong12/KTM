@@ -1,0 +1,90 @@
+extends ../layouts/main
+include ../partials/pagination
+
+block pageHeading
+  | Quản lý khách hàng (Đã chốt)
+
+block topbarActions
+  a.btn.btn-outline.btn-sm(href="/api/leads/export/csv?stage=WON") Xuất CSV
+  a.btn.btn-primary.btn-sm(href="/leads/new") + Thêm khách hàng
+
+block content
+  .kpi-grid.kpi-grid-4
+    .kpi-card.k-green
+      .kpi-label Tổng khách hàng đã chốt
+      .kpi-value= pagination.total
+      .kpi-foot Các cơ hội ở giai đoạn WON
+    .kpi-card
+      .kpi-label Tổng doanh thu hợp đồng
+      .kpi-value= formatCurrencyVND(totalRevenue)
+      .kpi-foot Cộng dồn từ báo giá duyệt &amp; giá trị chốt
+    .kpi-card.k-violet
+      .kpi-label Giá trị TB / khách hàng
+      .kpi-value= formatCurrencyVND(pagination.total > 0 ? Math.round(totalRevenue / pagination.total) : 0)
+      .kpi-foot Average Deal Size (ACV)
+    .kpi-card.k-cyan
+      .kpi-label Nguồn dữ liệu
+      .kpi-value Live DB
+      .kpi-foot Đồng bộ trực tiếp MongoDB
+
+  form.filter-bar(method="GET", action="/customers")
+    input.form-control.filter-input(type="text", name="q", value=filters.q || '', placeholder="Tìm tên khách hàng, doanh nghiệp, email, SĐT...")
+    select.form-control(name="source", style="width:auto;min-width:165px;")
+      option(value="") Tất cả nguồn
+      each src in sources
+        option(value=src, selected=filters.source === src)= SOURCE_LABELS[src]
+    button.btn.btn-navy.btn-sm(type="submit") Lọc
+    if filters.q || filters.source
+      a.btn.btn-ghost.btn-sm(href="/customers") Xóa lọc
+
+  .card
+    .card-header
+      div
+        h3.card-title Danh sách khách hàng doanh nghiệp
+        p.card-subtitle Khách hàng đã ký kết hợp đồng thành công (WON)
+    .table-wrap
+      if customers.length === 0
+        .empty-state
+          h4 Chưa có khách hàng nào ở trạng thái WON
+          p Khi báo giá được phê duyệt hoặc Lead được chuyển sang WON, khách hàng sẽ xuất hiện tại đây.
+          a.btn.btn-primary(href="/pipeline") Mở phễu cơ hội
+      else
+        table.data-table
+          thead
+            tr
+              th Khách hàng / Doanh nghiệp
+              th Liên hệ
+              th Nguồn
+              th Báo giá đã duyệt
+              th Giá trị hợp đồng
+              th Phụ trách
+              th.text-right Chi tiết
+          tbody
+            each c in customers
+              tr
+                td
+                  a.cell-primary(href=`/leads/${c._id}`)= c.fullName
+                  span.cell-secondary= c.company
+                td
+                  span(style="font-weight:500;")= c.phone
+                  if c.email
+                    span.cell-secondary= c.email
+                td
+                  span.badge.badge-DRAFT= SOURCE_LABELS[c.source] || c.source
+                td
+                  if c.approvedQuoteCode
+                    span.badge.badge-APPROVED= `✓ ${c.approvedQuoteCode}`
+                  else
+                    span.badge.badge-WON Chốt thủ công
+                td
+                  span.cell-money= formatCurrencyVND(c.approvedAmount || c.estimatedValue)
+                td
+                  if c.assignedTo
+                    .table-avatar-row
+                      img.avatar-sm(src=c.assignedTo.avatarUrl || '/images/avatar-sales-1.jpg', alt="")
+                      span= c.assignedTo.name
+                  else
+                    span.text-muted —
+                td.text-right
+                  a.btn.btn-outline.btn-sm(href=`/leads/${c._id}`) Hồ sơ
+    +paginationBar(pagination, '/customers', filters)

@@ -1,0 +1,69 @@
+extends ../layouts/main
+
+block pageHeading
+  | Đội ngũ nhân viên kinh doanh
+
+block topbarActions
+  a.btn.btn-primary.btn-sm(href="/accounts") + Thêm tài khoản Sales
+
+block content
+  .kpi-grid.kpi-grid-4
+    .kpi-card
+      .kpi-label Tổng nhân viên Sales
+      .kpi-value= reps.length
+      .kpi-foot Tài khoản SALES đang hoạt động
+    .kpi-card.k-green
+      .kpi-label Tổng doanh thu đội ngũ
+      .kpi-value= formatCurrencyVND(kpis.wonRevenue)
+      .kpi-foot Từ các báo giá đã duyệt
+    .kpi-card.k-violet
+      .kpi-label Tổng giá trị đang theo đuổi
+      .kpi-value= formatCurrencyVND(kpis.pipelineValue)
+      .kpi-foot Toàn bộ cơ hội mở
+    .kpi-card.k-amber
+      .kpi-label Tỷ lệ chốt trung bình
+      .kpi-value= `${kpis.conversionRate}%`
+      .kpi-foot Leads WON / Tổng Leads
+
+  if reps.length === 0
+    .card
+      .empty-state
+        h4 Chưa có nhân viên kinh doanh nào
+        p Thêm tài khoản SALES trong mục Quản lý tài khoản để bắt đầu phân công khách hàng.
+        a.btn.btn-primary(href="/accounts") Quản lý tài khoản
+  else
+    .grid-3-equal
+      each rep, idx in reps
+        .rep-card
+          .flex.items-center.justify-between.gap-2
+            .flex.items-center.gap-3
+              img(src=rep.avatarUrl || '/images/avatar-sales-1.jpg', alt=rep.name, style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--primary);")
+              div
+                div(style="font-size:15.5px;font-weight:800;color:var(--heading);")= rep.name
+                div.cell-secondary= rep.department
+                div.cell-secondary= rep.email
+            span.rank-badge(class=idx === 0 ? 'rank-1' : '')= `#${idx + 1}`
+
+          .rep-stats
+            .rep-stat-box
+              .rep-stat-val= rep.leadsCount
+              .rep-stat-lbl Lead phụ trách
+            .rep-stat-box
+              .rep-stat-val= rep.quotesSubmitted
+              .rep-stat-lbl BG đã gửi
+            .rep-stat-box
+              .rep-stat-val= `${rep.doneConsults}/${rep.totalConsults}`
+              .rep-stat-lbl Lịch xong
+
+          .mt-4
+            .flex.justify-between(style="font-size:12px;margin-bottom:5px;")
+              span.text-muted Tỷ lệ chốt cơ hội
+              strong(style="color:var(--heading);")= `${rep.conversionRate}%`
+            .progress-track
+              .progress-fill(style=`width:${Math.min(100, rep.conversionRate)}%`)
+
+          .flex.justify-between.items-center.mt-4(style="padding-top:12px;border-top:1px solid var(--border);")
+            div
+              div.cell-secondary Doanh thu đã duyệt
+              strong.cell-money(style="font-size:15px;")= formatCurrencyVND(rep.revenue)
+            a.btn.btn-outline.btn-sm(href=`/leads?assignedTo=${rep.id}`) Xem Lead

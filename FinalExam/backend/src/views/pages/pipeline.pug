@@ -1,0 +1,69 @@
+extends ../layouts/main
+
+block pageHeading
+  | Phễu cơ hội bán hàng (Pipeline)
+
+block topbarActions
+  span.badge.badge-role(style="padding:7px 12px;font-size:12px;")= `Pipeline mở: ${formatCurrencyVND(totalPipeline)}`
+  a.btn.btn-primary.btn-sm(href="/leads/new") + Thêm cơ hội
+
+block content
+  form.filter-bar(method="GET", action="/pipeline")
+    input.form-control.filter-input(type="text", name="q", value=filters.q || '', placeholder="Tìm kiếm cơ hội trong phễu...")
+    select.form-control(name="source", style="width:auto;min-width:155px;")
+      option(value="") Tất cả nguồn
+      each src in sources
+        option(value=src, selected=filters.source === src)= SOURCE_LABELS[src]
+    if currentUser.role === 'ADMIN' && salesUsers.length
+      select.form-control(name="assignedTo", style="width:auto;min-width:165px;")
+        option(value="") Mọi nhân viên
+        each u in salesUsers
+          option(value=u.id, selected=filters.assignedTo === u.id)= u.name
+    button.btn.btn-navy.btn-sm(type="submit") Lọc
+    if filters.q || filters.source || filters.assignedTo
+      a.btn.btn-ghost.btn-sm(href="/pipeline") Xóa lọc
+
+  .kanban-board
+    each st in stages
+      - const colLeads = leads.filter(l => l.stage === st)
+      - const colSum = colLeads.reduce((s, l) => s + (Number(l.estimatedValue) || 0), 0)
+      .kanban-col
+        .kanban-col-head
+          span= STAGE_LABELS[st]
+          span.kanban-count= colLeads.length
+        .kanban-sum= formatCurrencyVND(colSum)
+        if colLeads.length === 0
+          .text-muted(style="font-size:12px;text-align:center;padding:20px 8px;border:1px dashed var(--border);border-radius:9px;") Chưa có cơ hội
+        else
+          each lead in colLeads
+            .kanban-card
+              a.kanban-card-title(href=`/leads/${lead._id}`)= lead.fullName
+              .kanban-card-co= lead.company
+              .kanban-card-foot
+                span.cell-money(style="font-size:12.5px;")= formatCurrencyVND(lead.estimatedValue)
+                if lead.assignedTo
+                  img.avatar-sm(src=lead.assignedTo.avatarUrl || '/images/avatar-sales-1.jpg', alt=lead.assignedTo.name, title=lead.assignedTo.name, style="width:24px;height:24px;")
+              select.kanban-stage-select(data-stage-move=lead._id, aria-label="Chuyển giai đoạn")
+                each opt in stages
+                  option(value=opt, selected=lead.stage === opt)= `→ ${STAGE_LABELS[opt]}`
+
+block scripts
+  script.
+    document.querySelectorAll('[data-stage-move]').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        const id = sel.dataset.stageMove;
+        const stage = sel.value;
+        sel.disabled = true;
+        try {
+          await window.apiFetch(`/api/leads/${id}/stage`, {
+            method: 'PUT',
+            body: { stage },
+          });
+          window.showToast('Đã chuyển giai đoạn cơ hội!', 'success');
+          setTimeout(() => window.location.reload(), 400);
+        } catch (err) {
+          window.showToast(err.message, 'error');
+          sel.disabled = false;
+        }
+      });
+    });

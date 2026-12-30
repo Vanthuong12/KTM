@@ -1,0 +1,315 @@
+extends ../layouts/main
+
+block headExtra
+  script(src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js")
+
+block pageHeading
+  | Tổng quan kinh doanh
+
+block topbarActions
+  a.btn.btn-outline.btn-sm(href="/api/leads/export/csv") Xuất CSV
+  a.btn.btn-primary.btn-sm(href="/leads/new") + Thêm Lead
+
+block content
+  .dashboard-hero
+    img.hero-bg(src="/images/crm-banner.jpg", alt="Không gian quản trị ApexCRM")
+    .dashboard-hero-overlay
+      div
+        .hero-chip
+          span ●
+          span= currentUser.role === 'ADMIN' ? 'SUPER ADMIN · QUẢN TRỊ VIÊN HỆ THỐNG' : 'SALES WORKSPACE'
+        h2 Xin chào, #{currentUser.name}
+        p Bảng điều khiển thời gian thực đồng bộ trực tiếp từ MongoDB. Theo dõi phễu cơ hội, doanh thu theo tháng và hiệu suất đội ngũ kinh doanh ngay tại đây.
+      .flex.gap-2.flex-wrap
+        a.btn(href="/quotes?status=SUBMITTED", style="background:#fff;color:#0f2a4a;")
+          | #{dashboard.kpis.pendingQuotesCount} báo giá chờ duyệt
+        a.btn(href="/pipeline", style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.32);")
+          | Mở phễu cơ hội
+
+  //- 5 Enterprise KPI Cards (100% real MongoDB data)
+  .kpi-grid
+    .kpi-card
+      .kpi-top
+        span.kpi-label Tổng khách hàng tiềm năng
+        span.kpi-icon.blue
+          svg(width="19", height="19", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+            path(d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2")
+            circle(cx="9", cy="7", r="4")
+      .kpi-value= dashboard.kpis.totalLeads
+      .kpi-foot= `${dashboard.kpis.totalCustomersWon} khách đã chốt (${dashboard.kpis.conversionRate}%)`
+
+    .kpi-card.k-violet
+      .kpi-top
+        span.kpi-label Tổng giá trị Pipeline
+        span.kpi-icon.violet
+          svg(width="19", height="19", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+            polyline(points="23 6 13.5 15.5 8.5 10.5 1 18")
+            polyline(points="17 6 23 6 23 12")
+      .kpi-value= formatCurrencyVND(dashboard.kpis.pipelineValue)
+      .kpi-foot Loại trừ các cơ hội đã Lost
+
+    .kpi-card.k-green
+      .kpi-top
+        span.kpi-label Doanh thu đã chốt (WON)
+        span.kpi-icon.green
+          svg(width="19", height="19", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+            path(d="M22 11.08V12a10 10 0 1 1-5.93-9.14")
+            polyline(points="22 4 12 14.01 9 11.01")
+      .kpi-value= formatCurrencyVND(dashboard.kpis.wonRevenue)
+      .kpi-foot= `Từ ${dashboard.quotesByStatus.APPROVED} báo giá APPROVED`
+
+    .kpi-card.k-amber
+      .kpi-top
+        span.kpi-label Báo giá chờ duyệt
+        span.kpi-icon.amber
+          svg(width="19", height="19", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+            path(d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z")
+            polyline(points="14 2 14 8 20 8")
+      .kpi-value= dashboard.kpis.pendingQuotesCount
+      .kpi-foot= `${dashboard.quotesByStatus.REJECTED} báo giá bị từ chối`
+
+    .kpi-card.k-cyan
+      .kpi-top
+        span.kpi-label Lịch tư vấn sắp tới
+        span.kpi-icon.cyan
+          svg(width="19", height="19", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+            rect(x="3", y="4", width="18", height="18", rx="2", ry="2")
+            line(x1="16", y1="2", x2="16", y2="6")
+            line(x1="8", y1="2", x2="8", y2="6")
+            line(x1="3", y1="10", x2="21", y2="10")
+      .kpi-value= dashboard.kpis.upcomingConsultationsCount
+      .kpi-foot= `${dashboard.kpis.salesRepsCount} nhân viên kinh doanh`
+
+  //- Row 1 Charts: Monthly Revenue + Source Distribution
+  .grid-3
+    .card
+      .card-header
+        div
+          h3.card-title Doanh thu chốt theo tháng (6 tháng gần nhất)
+          p.card-subtitle Tổng giá trị báo giá APPROVED thực tế từ MongoDB
+        a.btn.btn-outline.btn-sm(href="/reports") Báo cáo chi tiết
+      .card-body
+        .chart-box
+          canvas#monthlyRevenueChart
+
+    .card
+      .card-header
+        div
+          h3.card-title Phân bổ khách hàng theo nguồn
+          p.card-subtitle Tỷ trọng Lead thu hút từ các kênh
+      .card-body
+        .chart-box
+          canvas#sourceChart
+
+  //- Row 2: Conversion Rate Chart + Sales Rep Activity Table
+  .grid-2
+    .card
+      .card-header
+        div
+          h3.card-title Tỷ lệ chuyển đổi theo giai đoạn phễu
+          p.card-subtitle Phần trăm Lead đạt từng bước so với tổng số Lead
+      .card-body
+        .chart-box-sm
+          canvas#conversionChart
+
+    .card
+      .card-header
+        div
+          h3.card-title Hoạt động nhân viên kinh doanh
+          p.card-subtitle Thống kê Lead, báo giá, lịch tư vấn &amp; doanh thu thực tế
+        a.btn.btn-outline.btn-sm(href="/sales-team") Xem đội ngũ
+      .table-wrap
+        table.data-table(style="min-width:480px;")
+          thead
+            tr
+              th Nhân viên
+              th.text-right Lead
+              th.text-right BG gửi
+              th.text-right Lịch xong
+              th.text-right Doanh thu
+          tbody
+            if dashboard.leaderboard.length === 0
+              tr
+                td(colspan="5", style="text-align:center;color:var(--text-muted);padding:24px;") Chưa có dữ liệu nhân viên kinh doanh.
+            else
+              each rep, idx in dashboard.leaderboard
+                tr
+                  td
+                    .table-avatar-row
+                      span.rank-badge(class=idx === 0 ? 'rank-1' : '')= idx + 1
+                      img.avatar-sm(src=rep.avatarUrl || '/images/avatar-sales-1.jpg', alt=rep.name)
+                      div
+                        span.cell-primary= rep.name
+                        span.cell-secondary= `Chốt ${rep.wonCount} HĐ (${rep.conversionRate}%)`
+                  td.text-right(style="font-weight:700;")= rep.leadsCount
+                  td.text-right= rep.quotesSubmitted
+                  td.text-right= `${rep.doneConsults}/${rep.totalConsults}`
+                  td.text-right.cell-money= formatCurrencyVND(rep.revenue)
+
+  //- Row 3: Pending Quotes + Upcoming Consultations
+  .grid-2
+    .card
+      .card-header
+        div
+          h3.card-title Báo giá đang chờ duyệt
+          p.card-subtitle Đề xuất mới từ Web Sales &amp; ứng dụng Android
+        a.btn.btn-outline.btn-sm(href="/quotes?status=SUBMITTED") Tất cả
+      .card-body
+        if dashboard.pendingQuotes.length === 0
+          .empty-state(style="padding:24px;")
+            h4 Không có báo giá chờ duyệt
+            p Tất cả đề xuất đã được xử lý xong.
+        else
+          each q in dashboard.pendingQuotes
+            .list-item
+              .list-item-left
+                img.avatar-sm(src=(q.ownerId && q.ownerId.avatarUrl) || '/images/avatar-sales-1.jpg', alt="")
+                div
+                  a.cell-primary(href=`/quotes/${q._id}`)= `${q.quoteCode} · ${q.leadId ? q.leadId.company : '—'}`
+                  span.cell-secondary= `${q.ownerId ? q.ownerId.name : '—'} · ${formatCurrencyVND(q.totalAmount)}`
+              a.btn.btn-primary.btn-sm(href=`/quotes/${q._id}`) Xét duyệt
+
+    .card
+      .card-header
+        div
+          h3.card-title Lịch tư vấn sắp tới
+          p.card-subtitle Các cuộc gặp gỡ, họp online và gọi điện tiếp theo
+        a.btn.btn-outline.btn-sm(href="/consultations") Quản lý lịch
+      .card-body
+        if dashboard.upcomingConsultations.length === 0
+          .empty-state(style="padding:24px;")
+            h4 Chưa có lịch hẹn sắp tới
+            p Đặt lịch mới để không bỏ sót cơ hội gặp khách.
+        else
+          each c in dashboard.upcomingConsultations
+            .list-item
+              div(style="min-width:0;")
+                span.cell-primary= c.title
+                span.cell-secondary= `${formatDateTimeVN(c.scheduledAt)} · ${c.leadId ? c.leadId.company : '—'}`
+              span.badge.badge-role= MEETING_TYPE_LABELS[c.meetingType] || c.meetingType
+
+block scripts
+  script.
+    const monthlyRevenue = !{JSON.stringify(dashboard.monthlyRevenue)};
+    const leadsBySource = !{JSON.stringify(dashboard.leadsBySource)};
+    const conversionByStage = !{JSON.stringify(dashboard.conversionByStage)};
+    const stageLabels = !{JSON.stringify(STAGE_LABELS)};
+    const sourceLabels = !{JSON.stringify(SOURCE_LABELS)};
+
+    let charts = [];
+    function renderDashboardCharts() {
+      charts.forEach((c) => c.destroy());
+      charts = [];
+
+      const isDark = window.getApexTheme() === 'dark';
+      const gridColor = isDark ? 'rgba(148,163,184,0.14)' : '#eef2f7';
+      const tickColor = isDark ? '#cbd5e1' : '#475569';
+
+      // 1. Monthly Revenue Bar + Line Chart
+      charts.push(new Chart(document.getElementById('monthlyRevenueChart'), {
+        type: 'bar',
+        data: {
+          labels: monthlyRevenue.map((m) => m.label),
+          datasets: [{
+            label: 'Doanh thu (VNĐ)',
+            data: monthlyRevenue.map((m) => m.revenue),
+            backgroundColor: 'rgba(37, 99, 235, 0.85)',
+            hoverBackgroundColor: '#1d4ed8',
+            borderRadius: 9,
+            maxBarThickness: 48,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${window.formatVND(ctx.raw)} (${monthlyRevenue[ctx.dataIndex].deals} HĐ)`,
+              },
+            },
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: gridColor },
+              ticks: {
+                color: tickColor,
+                callback: (v) => (v >= 1e6 ? `${Math.round(v / 1e6)}M` : v),
+              },
+            },
+            x: { grid: { display: false }, ticks: { color: tickColor } },
+          },
+        },
+      }));
+
+      // 2. Source Distribution Doughnut Chart
+      const sourceKeys = Object.keys(leadsBySource);
+      charts.push(new Chart(document.getElementById('sourceChart'), {
+        type: 'doughnut',
+        data: {
+          labels: sourceKeys.map((k) => sourceLabels[k] || k),
+          datasets: [{
+            data: sourceKeys.map((k) => leadsBySource[k] || 0),
+            backgroundColor: ['#2563eb', '#059669', '#8b5cf6', '#f59e0b', '#0891b2'],
+            borderWidth: 2,
+            borderColor: isDark ? '#111b2e' : '#ffffff',
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: tickColor, boxWidth: 11, padding: 12, font: { size: 12 } },
+            },
+          },
+        },
+      }));
+
+      // 3. Conversion Rate Horizontal Bar Chart
+      charts.push(new Chart(document.getElementById('conversionChart'), {
+        type: 'bar',
+        data: {
+          labels: conversionByStage.map((s) => stageLabels[s.stage] || s.stage),
+          datasets: [{
+            label: 'Tỷ lệ (%)',
+            data: conversionByStage.map((s) => s.rate),
+            backgroundColor: ['#0ea5e9', '#8b5cf6', '#f59e0b', '#2563eb', '#059669'],
+            borderRadius: 7,
+            barThickness: 22,
+          }],
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const row = conversionByStage[ctx.dataIndex];
+                  return `${row.rate}% (${row.count} Lead · ${window.formatVND(row.value)})`;
+                },
+              },
+            },
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              max: 100,
+              grid: { color: gridColor },
+              ticks: { color: tickColor, callback: (v) => `${v}%` },
+            },
+            y: { grid: { display: false }, ticks: { color: tickColor } },
+          },
+        },
+      }));
+    }
+
+    renderDashboardCharts();
+    window.addEventListener('apexcrm:themechange', renderDashboardCharts);

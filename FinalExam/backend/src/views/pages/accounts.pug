@@ -1,0 +1,194 @@
+extends ../layouts/main
+include ../partials/pagination
+
+block pageHeading
+  | Quản lý tài khoản hệ thống
+
+block topbarActions
+  button.btn.btn-primary.btn-sm(type="button", onclick="openModal('createUserModal')") + Thêm tài khoản
+
+block content
+  form.filter-bar(method="GET", action="/accounts")
+    input.form-control.filter-input(type="text", name="q", value=filters.q || '', placeholder="Tìm theo tên hoặc email...")
+    select.form-control(name="role", style="width:auto;min-width:170px;")
+      option(value="") Tất cả vai trò
+      option(value="ADMIN", selected=filters.role === 'ADMIN') SUPER ADMIN
+      option(value="SALES", selected=filters.role === 'SALES') SALES REP
+    button.btn.btn-navy.btn-sm(type="submit") Lọc
+    if filters.q || filters.role
+      a.btn.btn-ghost.btn-sm(href="/accounts") Xóa lọc
+
+  .card
+    .card-header
+      div
+        h3.card-title Danh sách tài khoản (#{totalUsers})
+        p.card-subtitle Quản lý tài khoản Quản trị viên và Nhân viên kinh doanh (dùng chung Web &amp; Mobile)
+    .table-wrap
+      if users.length === 0
+        .empty-state
+          h4 Không tìm thấy tài khoản nào
+          p Thử thay đổi điều kiện lọc.
+      else
+        table.data-table
+          thead
+            tr
+              th Tài khoản
+              th Phòng ban / Chức vụ
+              th Điện thoại
+              th Vai trò
+              th Ngày tạo
+              th.text-right Thao tác
+          tbody
+            each u in users
+              tr
+                td
+                  .table-avatar-row
+                    img.avatar-sm(src=u.avatarUrl || '/images/avatar-sales-1.jpg', alt=u.name)
+                    div
+                      span.cell-primary= u.name
+                      span.cell-secondary= u.email
+                td= u.department || '—'
+                td= u.phone || '—'
+                td
+                  if u.role === 'ADMIN'
+                    span.badge.badge-super SUPER ADMIN
+                  else
+                    span.badge.badge-role SALES REP
+                td= formatDateVN(u.createdAt)
+                td.text-right(style="white-space:nowrap;")
+                  button.btn.btn-outline.btn-sm(type="button", data-reset-id=u.id, data-reset-name=u.name) Đặt lại MK
+                  if u.id !== currentUser._id.toString()
+                    | 
+                    button.btn.btn-ghost.btn-sm(type="button", style="color:#dc2626;", data-del-user=u.id, data-user-name=u.name) Xóa
+    +paginationBar(pagination, '/accounts', filters)
+
+  //- Modal Create Account
+  #createUserModal.modal-backdrop
+    .modal-dialog
+      .modal-head
+        h3 Tạo tài khoản mới
+        button.btn.btn-ghost.btn-sm(type="button", onclick="closeModal('createUserModal')") ✕
+      form#createUserForm
+        .modal-body
+          #cuErr.alert.alert-danger.hidden
+          .form-group
+            label.form-label Họ và tên
+              span.req *
+            input.form-control(type="text", name="name", required, placeholder="vd: Nguyễn Minh Anh")
+          .form-group
+            label.form-label Email đăng nhập
+              span.req *
+            input.form-control(type="email", name="email", required, placeholder="vd: anh.nguyen@apexcrm.vn")
+          .form-grid
+            .form-group
+              label.form-label Mật khẩu khởi tạo
+                span.req *
+              input.form-control(type="password", name="password", required, placeholder="≥ 6 ký tự")
+            .form-group
+              label.form-label Vai trò
+              select.form-control(name="role")
+                option(value="SALES") SALES REP (Nhân viên)
+                option(value="ADMIN") SUPER ADMIN (Quản trị)
+          .form-grid
+            .form-group
+              label.form-label Số điện thoại
+              input.form-control(type="tel", name="phone", placeholder="0912 345 678")
+            .form-group
+              label.form-label Phòng ban
+              input.form-control(type="text", name="department", value="Phòng Kinh doanh B2B")
+        .modal-foot
+          button.btn.btn-outline(type="button", onclick="closeModal('createUserModal')") Hủy
+          button.btn.btn-primary(type="submit") Tạo tài khoản
+
+  //- Modal Reset Password
+  #resetPwModal.modal-backdrop
+    .modal-dialog(style="max-width:440px;")
+      .modal-head
+        h3#resetPwTitle Đặt lại mật khẩu
+        button.btn.btn-ghost.btn-sm(type="button", onclick="closeModal('resetPwModal')") ✕
+      form#resetPwForm
+        .modal-body
+          #rpErr.alert.alert-danger.hidden
+          input#resetUserId(type="hidden")
+          .form-group
+            label.form-label Mật khẩu mới (tối thiểu 6 ký tự)
+              span.req *
+            input#resetNewPw.form-control(type="password", required, minlength="6", placeholder="Nhập mật khẩu mới...")
+        .modal-foot
+          button.btn.btn-outline(type="button", onclick="closeModal('resetPwModal')") Hủy
+          button.btn.btn-primary(type="submit") Cập nhật mật khẩu
+
+block scripts
+  script.
+    document.getElementById('createUserForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const err = document.getElementById('cuErr');
+      err.classList.add('hidden');
+      try {
+        await window.apiFetch('/api/users', {
+          method: 'POST',
+          body: {
+            name: form.name.value.trim(),
+            email: form.email.value.trim(),
+            password: form.password.value,
+            role: form.role.value,
+            phone: form.phone.value.trim(),
+            department: form.department.value.trim(),
+          },
+        });
+        window.showToast('Đã tạo tài khoản mới thành công!', 'success');
+        setTimeout(() => window.location.reload(), 500);
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.classList.remove('hidden');
+      }
+    });
+
+    document.querySelectorAll('[data-reset-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('resetUserId').value = btn.dataset.resetId;
+        document.getElementById('resetPwTitle').textContent = `Đặt lại MK: ${btn.dataset.resetName}`;
+        document.getElementById('resetNewPw').value = '';
+        document.getElementById('rpErr').classList.add('hidden');
+        window.openModal('resetPwModal');
+      });
+    });
+
+    document.getElementById('resetPwForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('resetUserId').value;
+      const newPassword = document.getElementById('resetNewPw').value;
+      const err = document.getElementById('rpErr');
+      err.classList.add('hidden');
+      try {
+        await window.apiFetch(`/api/users/${id}/password`, {
+          method: 'PUT',
+          body: { newPassword },
+        });
+        window.closeModal('resetPwModal');
+        window.showToast('Đã đặt lại mật khẩu thành công!', 'success');
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.classList.remove('hidden');
+      }
+    });
+
+    document.querySelectorAll('[data-del-user]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const ok = await window.confirmAction({
+          title: 'Xóa tài khoản người dùng',
+          message: `Bạn có chắc chắn muốn xóa tài khoản "${btn.dataset.userName}"?`,
+          confirmText: 'Xóa tài khoản',
+          danger: true,
+        });
+        if (!ok) return;
+        try {
+          await window.apiFetch(`/api/users/${btn.dataset.delUser}`, { method: 'DELETE' });
+          window.showToast('Đã xóa tài khoản!', 'success');
+          setTimeout(() => window.location.reload(), 450);
+        } catch (ex) {
+          window.showToast(ex.message, 'error');
+        }
+      });
+    });

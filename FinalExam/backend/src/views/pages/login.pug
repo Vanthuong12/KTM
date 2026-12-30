@@ -1,0 +1,185 @@
+doctype html
+html(lang="vi", data-theme="light")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0, viewport-fit=cover")
+    title= title || 'Đăng nhập | ApexCRM'
+    script.
+      (function(){var t=localStorage.getItem('apexcrm_theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}})();
+    link(rel="manifest", href="/manifest.webmanifest")
+    meta(name="theme-color", content="#0F2A4A")
+    meta(name="apple-mobile-web-app-capable", content="yes")
+    meta(name="apple-mobile-web-app-title", content="ApexCRM")
+    link(rel="apple-touch-icon", href="/icons/apple-touch-icon.png")
+    link(rel="icon", type="image/png", href="/icons/icon-192.png")
+    link(rel="preconnect", href="https://fonts.googleapis.com")
+    link(rel="preconnect", href="https://fonts.gstatic.com", crossorigin)
+    link(rel="stylesheet", href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap")
+    link(rel="stylesheet", href="/css/app.css")
+  body
+    .login-page
+      section.login-visual
+        img.bg-photo(src="/images/hero-office.jpg", alt="Đội ngũ kinh doanh ApexCRM")
+        .login-visual-top
+          img(src="/images/app-icon.jpg", alt="ApexCRM")
+          div
+            div(style="font-size:19px;font-weight:800;letter-spacing:-0.02em;") ApexCRM
+            div(style="font-size:11.5px;color:#cbd5e1;") Enterprise Sales CRM Suite
+        .login-visual-content
+          span.feature-pill Nền tảng quản trị khách hàng B2B
+          h1 Tăng tốc doanh thu &amp; tối ưu phễu bán hàng trên Web &amp; Mobile
+          p Theo dõi khách hàng tiềm năng, lịch hẹn tư vấn, quy trình phê duyệt báo giá và hiệu suất nhân viên kinh doanh theo thời gian thực.
+          .login-feature-pills
+            span.feature-pill ✓ NodeJS + Express + MongoDB
+            span.feature-pill ✓ React Native (Expo)
+            span.feature-pill ✓ Progressive Web App
+
+      section.login-form-side
+        button.icon-btn.auth-theme-toggle(type="button", data-toggle-theme, title="Chuyển chế độ Sáng / Tối")
+          svg(data-theme-icon-moon, width="17", height="17", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+            path(d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z")
+          svg.hidden(data-theme-icon-sun, width="17", height="17", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+            circle(cx="12", cy="12", r="5")
+            line(x1="12", y1="1", x2="12", y2="3")
+            line(x1="12", y1="21", x2="12", y2="23")
+            line(x1="4.22", y1="4.22", x2="5.64", y2="5.64")
+            line(x1="18.36", y1="18.36", x2="19.78", y2="19.78")
+            line(x1="1", y1="12", x2="3", y2="12")
+            line(x1="21", y1="12", x2="23", y2="12")
+            line(x1="4.22", y1="19.78", x2="5.64", y2="18.36")
+            line(x1="18.36", y1="5.64", x2="19.78", y2="4.22")
+
+        .login-card
+          .login-brand
+            img(src="/images/app-icon.jpg", alt="ApexCRM Logo")
+            div
+              div(style="font-size:19px;font-weight:800;color:var(--heading);line-height:1.1;") ApexCRM
+              div(style="font-size:11.5px;color:var(--text-muted);font-weight:500;") Sales CRM – Khách hàng tiềm năng
+
+          h2 Đăng nhập hệ thống
+          p.subtitle Đăng nhập bằng tài khoản dùng chung cho Website Quản trị và Android.
+
+          #loginError.alert.alert-danger.hidden
+          #loginSuccess.alert.alert-success.hidden
+
+          form#loginForm(novalidate)
+            .form-group
+              label.form-label(for="email") Email công việc
+              input#email.form-control(type="email", name="email", placeholder="vd: vanthuong@apexcrm.vn", autocomplete="email", required)
+            .form-group
+              label.form-label(for="password") Mật khẩu
+              .input-pw-wrap
+                input#password.form-control(type="password", name="password", placeholder="Nhập mật khẩu...", autocomplete="current-password", required)
+                button.pw-toggle(type="button", data-toggle-password="password", aria-label="Hiện mật khẩu")
+                  svg.pw-eye(width="18", height="18", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                    path(d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z")
+                    circle(cx="12", cy="12", r="3")
+                  svg.pw-eye-off.hidden(width="18", height="18", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                    path(d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94")
+                    path(d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19")
+                    line(x1="1", y1="1", x2="23", y2="23")
+
+            .remember-row
+              label.checkbox-label
+                input#rememberMe(type="checkbox", name="rememberMe", style="accent-color:#2563eb;width:15px;height:15px;")
+                span Ghi nhớ đăng nhập
+              a(href="/forgot-password", style="font-weight:600;font-size:12.8px;") Quên mật khẩu?
+
+            button#loginBtn.btn.btn-primary.btn-lg.btn-block(type="submit") Đăng nhập
+
+          .mt-3(style="text-align:center;font-size:13.5px;color:var(--text-secondary);")
+            | Chưa có tài khoản? 
+            a(href="/register", style="font-weight:700;") Đăng ký ngay
+
+          .demo-box
+            .demo-box-title Tài khoản demo (nhấn để điền nhanh)
+            .demo-btns
+              button.demo-chip(type="button", data-fill-email="vanthuong@apexcrm.vn", data-fill-pass="vanthuong")
+                | VanThuong
+                span SUPER ADMIN
+              button.demo-chip(type="button", data-fill-email="vy.tran@apexcrm.vn", data-fill-pass="Sales@123456")
+                | Thảo Vy
+                span SALES
+              button.demo-chip(type="button", data-fill-email="nam.le@apexcrm.vn", data-fill-pass="Sales@123456")
+                | Hoàng Nam
+                span SALES
+
+          .mt-4(style="text-align:center;")
+            button.btn.btn-ghost.btn-sm.hidden(type="button", data-pwa-install)
+              | Cài đặt ApexCRM về điện thoại (PWA)
+
+    #pwaGuideModal.modal-backdrop
+      .modal-dialog
+        .modal-head
+          h3 Cài đặt ApexCRM (PWA)
+          button.btn.btn-ghost.btn-sm(type="button", onclick="closeModal('pwaGuideModal')") ✕
+        .modal-body
+          #pwaIosHint.alert.alert-info.hidden
+            strong iPhone / iPad (Safari):
+            |  nhấn nút Chia sẻ → "Thêm vào MH chính".
+          p(style="margin:0;font-size:13.5px;color:var(--text-secondary);") Trên Android/Chrome hoặc Edge, mở menu trình duyệt (⋮) và chọn "Cài đặt ứng dụng" để ghim ApexCRM lên màn hình chính.
+        .modal-foot
+          button.btn.btn-primary(type="button", onclick="closeModal('pwaGuideModal')") Đã hiểu
+
+    script(src="/js/app.js")
+    script.
+      const form = document.getElementById('loginForm');
+      const emailInput = document.getElementById('email');
+      const passwordInput = document.getElementById('password');
+      const rememberCheck = document.getElementById('rememberMe');
+      const errorBox = document.getElementById('loginError');
+      const successBox = document.getElementById('loginSuccess');
+      const btn = document.getElementById('loginBtn');
+
+      const rememberedEmail = localStorage.getItem('apexcrm_remember_email');
+      if (rememberedEmail) {
+        emailInput.value = rememberedEmail;
+        rememberCheck.checked = true;
+      }
+
+      document.querySelectorAll('[data-fill-email]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          emailInput.value = chip.dataset.fillEmail;
+          passwordInput.value = chip.dataset.fillPass;
+          errorBox.classList.add('hidden');
+        });
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errorBox.classList.add('hidden');
+        successBox.classList.add('hidden');
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+        const rememberMe = rememberCheck.checked;
+        if (!email || !password) {
+          errorBox.textContent = 'Vui lòng nhập đầy đủ email và mật khẩu.';
+          errorBox.classList.remove('hidden');
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Đang xác thực...';
+        try {
+          const res = await window.apiFetch('/api/auth/login', {
+            method: 'POST',
+            body: { email, password, rememberMe },
+          });
+          if (rememberMe) {
+            localStorage.setItem('apexcrm_remember_email', email);
+          } else {
+            localStorage.removeItem('apexcrm_remember_email');
+          }
+          localStorage.setItem('apexcrm_token', res.data.token);
+          successBox.textContent = `Đăng nhập thành công! Xin chào ${res.data.user.name}.`;
+          successBox.classList.remove('hidden');
+          const role = res.data.user.role;
+          setTimeout(() => {
+            window.location.href = role === 'ADMIN' ? '/dashboard' : '/my-quotes';
+          }, 350);
+        } catch (err) {
+          errorBox.textContent = err.message || 'Đăng nhập thất bại.';
+          errorBox.classList.remove('hidden');
+          btn.disabled = false;
+          btn.textContent = 'Đăng nhập';
+        }
+      });

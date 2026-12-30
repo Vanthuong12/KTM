@@ -1,0 +1,223 @@
+extends ../layouts/main
+include ../partials/pagination
+
+block pageHeading
+  | Lịch tư vấn &amp; Kết quả gặp gỡ
+
+block topbarActions
+  button.btn.btn-primary.btn-sm(type="button", onclick="openModal('newConsultModal')") + Tạo lịch hẹn
+
+block content
+  form.filter-bar(method="GET", action="/consultations")
+    select.form-control(name="status", style="width:auto;min-width:170px;")
+      option(value="") Tất cả trạng thái
+      each st in statuses
+        option(value=st, selected=filters.status === st)= CONSULTATION_STATUS_LABELS[st]
+    select.form-control(name="meetingType", style="width:auto;min-width:170px;")
+      option(value="") Mọi hình thức
+      each mt in meetingTypes
+        option(value=mt, selected=filters.meetingType === mt)= MEETING_TYPE_LABELS[mt]
+    button.btn.btn-navy.btn-sm(type="submit") Lọc
+    if filters.status || filters.meetingType
+      a.btn.btn-ghost.btn-sm(href="/consultations") Xóa lọc
+
+  .card
+    .table-wrap
+      if consultations.length === 0
+        .empty-state
+          h4 Chưa có lịch tư vấn nào
+          p Bấm "+ Tạo lịch hẹn" để lên lịch gặp gỡ khách hàng tiềm năng.
+      else
+        table.data-table
+          thead
+            tr
+              th Thời gian
+              th Tiêu đề / Địa điểm
+              th Khách hàng
+              th Hình thức
+              th Trạng thái
+              th Kết quả
+              th.text-right Thao tác
+          tbody
+            each c in consultations
+              tr
+                td
+                  strong(style="color:#0f2a4a;white-space:nowrap;")= formatDateTimeVN(c.scheduledAt)
+                td
+                  span.cell-primary= c.title
+                  span.cell-secondary= c.location
+                td
+                  if c.leadId
+                    a.cell-primary(href=`/leads/${c.leadId._id}`)= c.leadId.fullName
+                    span.cell-secondary= c.leadId.company
+                  else
+                    | —
+                td
+                  span.badge.badge-role= MEETING_TYPE_LABELS[c.meetingType]
+                td
+                  span.badge(class=`badge-${c.status}`)= CONSULTATION_STATUS_LABELS[c.status]
+                td(style="max-width:220px;")
+                  span(style="font-size:12.5px;color:#334155;")= c.outcome || '—'
+                td.text-right(style="white-space:nowrap;")
+                  if c.status === 'PLANNED'
+                    button.btn.btn-success.btn-sm(
+                      type="button",
+                      data-done-id=c._id,
+                      data-done-title=c.title
+                    ) Hoàn thành
+                    | 
+                    button.btn.btn-ghost.btn-sm(
+                      type="button",
+                      style="color:#dc2626;",
+                      data-del-consult=c._id
+                    ) Xóa
+                  else if c.status === 'DONE'
+                    button.btn.btn-outline.btn-sm(
+                      type="button",
+                      data-note-id=c._id,
+                      data-note-text=c.outcome || ''
+                    ) Sửa ghi chú
+    +paginationBar(pagination, '/consultations', filters)
+
+  //- Modal Create Consultation
+  #newConsultModal.modal-backdrop
+    .modal-dialog
+      .modal-head
+        h3 Tạo lịch tư vấn mới
+        button.btn.btn-ghost.btn-sm(type="button", onclick="closeModal('newConsultModal')") ✕
+      form#newConsultForm
+        .modal-body
+          #newConsultErr.alert.alert-danger.hidden
+          .form-group
+            label.form-label Khách hàng tiềm năng
+              span.req *
+            select.form-control(name="leadId", required)
+              option(value="") -- Chọn khách hàng --
+              each l in leads
+                option(value=l._id)= `${l.fullName} — ${l.company}`
+          .form-group
+            label.form-label Tiêu đề buổi gặp
+              span.req *
+            input.form-control(type="text", name="title", required, placeholder="vd: Thảo luận hợp đồng gói Enterprise")
+          .form-grid
+            .form-group
+              label.form-label Thời gian hẹn
+                span.req *
+              input.form-control(type="datetime-local", name="scheduledAt", required)
+            .form-group
+              label.form-label Hình thức
+              select.form-control(name="meetingType")
+                each mt in meetingTypes
+                  option(value=mt)= MEETING_TYPE_LABELS[mt]
+          .form-group
+            label.form-label Địa điểm / Link họp
+            input.form-control(type="text", name="location", value="Văn phòng khách hàng")
+          .form-group
+            label.form-label Nội dung chuẩn bị
+            textarea.form-control(name="agenda")
+        .modal-foot
+          button.btn.btn-outline(type="button", onclick="closeModal('newConsultModal')") Hủy
+          button.btn.btn-primary(type="submit") Lưu lịch
+
+  //- Modal Mark Done / Update Outcome
+  #outcomeModal.modal-backdrop
+    .modal-dialog
+      .modal-head
+        h3#outcomeTitle Ghi nhận kết quả tư vấn
+        button.btn.btn-ghost.btn-sm(type="button", onclick="closeModal('outcomeModal')") ✕
+      form#outcomeForm
+        .modal-body
+          input#outcomeId(type="hidden")
+          input#outcomeMode(type="hidden")
+          .form-group
+            label.form-label Kết quả buổi gặp gỡ
+              span.req *
+            textarea#outcomeText.form-control(required, placeholder="Ghi nhận phản hồi khách hàng, bước tiếp theo...")
+        .modal-foot
+          button.btn.btn-outline(type="button", onclick="closeModal('outcomeModal')") Hủy
+          button.btn.btn-success(type="submit") Lưu kết quả
+
+block scripts
+  script.
+    const ncForm = document.getElementById('newConsultForm');
+    const ncErr = document.getElementById('newConsultErr');
+    const d = new Date(Date.now() + 24 * 3600 * 1000);
+    d.setHours(10, 0, 0, 0);
+    ncForm.scheduledAt.value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+    ncForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      ncErr.classList.add('hidden');
+      try {
+        await window.apiFetch('/api/consultations', {
+          method: 'POST',
+          body: {
+            leadId: ncForm.leadId.value,
+            title: ncForm.title.value.trim(),
+            scheduledAt: new Date(ncForm.scheduledAt.value).toISOString(),
+            meetingType: ncForm.meetingType.value,
+            location: ncForm.location.value.trim(),
+            agenda: ncForm.agenda.value.trim(),
+          },
+        });
+        window.showToast('Đã tạo lịch tư vấn!', 'success');
+        window.location.reload();
+      } catch (err) {
+        ncErr.textContent = err.message;
+        ncErr.classList.remove('hidden');
+      }
+    });
+
+    document.querySelectorAll('[data-done-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('outcomeId').value = btn.dataset.doneId;
+        document.getElementById('outcomeMode').value = 'DONE';
+        document.getElementById('outcomeTitle').textContent = `Hoàn thành: ${btn.dataset.doneTitle}`;
+        document.getElementById('outcomeText').value = '';
+        window.openModal('outcomeModal');
+      });
+    });
+
+    document.querySelectorAll('[data-note-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('outcomeId').value = btn.dataset.noteId;
+        document.getElementById('outcomeMode').value = 'NOTE';
+        document.getElementById('outcomeTitle').textContent = 'Cập nhật ghi chú kết quả';
+        document.getElementById('outcomeText').value = btn.dataset.noteText;
+        window.openModal('outcomeModal');
+      });
+    });
+
+    document.getElementById('outcomeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('outcomeId').value;
+      const mode = document.getElementById('outcomeMode').value;
+      const outcome = document.getElementById('outcomeText').value.trim();
+      const body = mode === 'DONE' ? { status: 'DONE', outcome } : { outcome };
+      try {
+        await window.apiFetch(`/api/consultations/${id}`, { method: 'PUT', body });
+        window.showToast('Đã cập nhật kết quả tư vấn!', 'success');
+        window.location.reload();
+      } catch (err) {
+        window.showToast(err.message, 'error');
+      }
+    });
+
+    document.querySelectorAll('[data-del-consult]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const ok = await window.confirmAction({
+          title: 'Xóa lịch tư vấn',
+          message: 'Bạn có chắc chắn muốn xóa lịch tư vấn này?',
+          confirmText: 'Xóa lịch',
+          danger: true,
+        });
+        if (!ok) return;
+        try {
+          await window.apiFetch(`/api/consultations/${btn.dataset.delConsult}`, { method: 'DELETE' });
+          window.showToast('Đã xóa lịch hẹn.', 'success');
+          window.location.reload();
+        } catch (err) {
+          window.showToast(err.message, 'error');
+        }
+      });
+    });

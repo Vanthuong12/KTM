@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "ApexCRM",
+    "slug": "apexcrm-sales-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0F2A4A"
+    },
+    "android": {
+      "package": "vn.apexcrm.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0F2A4A"
+      },
+      "permissions": ["CAMERA", "READ_EXTERNAL_STORAGE"]
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "vn.apexcrm.mobile"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ApexCRM cần quyền truy cập ảnh để đính kèm danh thiếp khách hàng.",
+          "cameraPermission": "ApexCRM cần quyền máy ảnh để chụp danh thiếp khách hàng."
+        }
+      ]
+    ],
+    "extra": {
+      "apiBaseUrl": "http://10.0.2.2:3000/api"
+    }
+  }
+}

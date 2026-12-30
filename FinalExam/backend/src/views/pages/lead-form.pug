@@ -1,0 +1,135 @@
+extends ../layouts/main
+
+block pageHeading
+  = lead ? 'Chỉnh sửa khách hàng tiềm năng' : 'Thêm khách hàng tiềm năng mới'
+
+block topbarActions
+  a.btn.btn-outline.btn-sm(href=lead ? `/leads/${lead._id}` : '/leads') ← Quay lại
+
+block content
+  .card(style="max-width:860px;margin:0 auto;")
+    .card-header
+      div
+        h3.card-title= lead ? `Cập nhật hồ sơ: ${lead.fullName}` : 'Thông tin cơ hội bán hàng'
+        p.card-subtitle Dữ liệu sẽ đồng bộ ngay lập tức sang ứng dụng Android (React Native).
+    .card-body
+      #formError.alert.alert-danger.hidden
+
+      form#leadForm(novalidate, enctype="multipart/form-data")
+        .form-grid
+          .form-group
+            label.form-label(for="fullName") Họ tên người liên hệ
+              span.req *
+            input#fullName.form-control(type="text", name="fullName", value=lead ? lead.fullName : '', placeholder="vd: Nguyễn Văn An", required)
+            .field-error(data-err="fullName")
+
+          .form-group
+            label.form-label(for="company") Công ty / Tổ chức
+              span.req *
+            input#company.form-control(type="text", name="company", value=lead ? lead.company : '', placeholder="vd: Công ty TNHH Giải pháp Việt", required)
+            .field-error(data-err="company")
+
+          .form-group
+            label.form-label(for="phone") Số điện thoại
+              span.req *
+            input#phone.form-control(type="tel", name="phone", value=lead ? lead.phone : '', placeholder="vd: 0901 234 567", required)
+            .field-error(data-err="phone")
+
+          .form-group
+            label.form-label(for="email") Email liên hệ
+            input#email.form-control(type="email", name="email", value=lead ? lead.email : '', placeholder="vd: an.nguyen@company.vn")
+            .field-error(data-err="email")
+
+          .form-group
+            label.form-label(for="source") Nguồn khách hàng
+            select#source.form-control(name="source")
+              each src in sources
+                option(value=src, selected=(lead ? lead.source === src : src === 'WEBSITE'))= SOURCE_LABELS[src]
+
+          .form-group
+            label.form-label(for="stage") Giai đoạn cơ hội
+            select#stage.form-control(name="stage")
+              each st in stages
+                option(value=st, selected=(lead ? lead.stage === st : st === 'NEW'))= STAGE_LABELS[st]
+
+          .form-group
+            label.form-label(for="estimatedValue") Giá trị dự kiến (VNĐ)
+            input#estimatedValue.form-control(type="number", name="estimatedValue", min="0", step="100000", value=lead ? lead.estimatedValue : '0')
+            .field-error(data-err="estimatedValue")
+
+          if currentUser.role === 'ADMIN'
+            .form-group
+              label.form-label(for="assignedTo") Nhân viên phụ trách
+              select#assignedTo.form-control(name="assignedTo")
+                option(value="") -- Chưa phân công --
+                each u in salesUsers
+                  - const assignedId = lead && lead.assignedTo ? (lead.assignedTo._id || lead.assignedTo).toString() : ''
+                  option(value=u.id, selected=assignedId === u.id)= `${u.name} (${u.email})`
+
+          .form-group.full
+            label.form-label(for="cardImage") Ảnh danh thiếp / tài liệu (tuỳ chọn, tối đa 5MB)
+            input#cardImage.form-control(type="file", name="cardImage", accept="image/jpeg,image/png,image/webp")
+            if lead && lead.cardImageUrl
+              .form-hint Ảnh hiện tại:
+                a(href=lead.cardImageUrl, target="_blank")  Xem danh thiếp đã tải
+
+          .form-group.full
+            label.form-label(for="notes") Ghi chú nhu cầu khách hàng
+            textarea#notes.form-control(name="notes", placeholder="Ghi nhận bài toán, ngân sách dự kiến, thời điểm cần triển khai...")= lead ? lead.notes : ''
+
+        .flex.gap-2.mt-3(style="justify-content:flex-end;")
+          a.btn.btn-outline(href=lead ? `/leads/${lead._id}` : '/leads') Hủy bỏ
+          button#submitBtn.btn.btn-primary(type="submit")= lead ? 'Lưu thay đổi' : 'Tạo khách hàng mới'
+
+block scripts
+  script.
+    const isEdit = !{JSON.stringify(Boolean(lead))};
+    const leadId = !{JSON.stringify(lead ? lead._id.toString() : null)};
+    const form = document.getElementById('leadForm');
+    const errorBox = document.getElementById('formError');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function setFieldErr(name, msg) {
+      const el = document.querySelector(`[data-err="${name}"]`);
+      if (el) el.textContent = msg || '';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorBox.classList.add('hidden');
+      ['fullName', 'company', 'phone', 'email', 'estimatedValue'].forEach((k) => setFieldErr(k, ''));
+
+      const fullName = form.fullName.value.trim();
+      const company = form.company.value.trim();
+      const phone = form.phone.value.trim();
+      const email = form.email.value.trim();
+      const estimatedValue = Number(form.estimatedValue.value || 0);
+
+      let valid = true;
+      if (fullName.length < 2) { setFieldErr('fullName', 'Vui lòng nhập họ tên tối thiểu 2 ký tự.'); valid = false; }
+      if (!company) { setFieldErr('company', 'Vui lòng nhập tên công ty.'); valid = false; }
+      if (!phone || phone.length < 8) { setFieldErr('phone', 'Số điện thoại không hợp lệ.'); valid = false; }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setFieldErr('email', 'Email không đúng định dạng.'); valid = false; }
+      if (Number.isNaN(estimatedValue) || estimatedValue < 0) { setFieldErr('estimatedValue', 'Giá trị phải >= 0.'); valid = false; }
+      if (!valid) return;
+
+      const formData = new FormData(form);
+      if (!form.cardImage.files.length) formData.delete('cardImage');
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang lưu...';
+      try {
+        const res = await window.apiFetch(isEdit ? `/api/leads/${leadId}` : '/api/leads', {
+          method: isEdit ? 'PUT' : 'POST',
+          body: formData,
+        });
+        window.showToast(isEdit ? 'Đã cập nhật khách hàng.' : 'Đã thêm khách hàng mới!', 'success');
+        window.location.href = `/leads/${res.data._id}`;
+      } catch (err) {
+        errorBox.textContent = err.message;
+        errorBox.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = isEdit ? 'Lưu thay đổi' : 'Tạo khách hàng mới';
+      }
+    });

@@ -1,0 +1,56 @@
+{
+  "name": "ApexCRM – Quản lý Khách hàng tiềm năng",
+  "short_name": "ApexCRM",
+  "description": "Hệ thống Sales CRM chuyên nghiệp: quản lý khách hàng tiềm năng, phễu cơ hội, lịch tư vấn và phê duyệt báo giá.",
+  "lang": "vi-VN",
+  "start_url": "/login",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0F2A4A",
+  "background_color": "#F4F6FA",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Khách hàng tiềm năng",
+      "short_name": "Leads",
+      "description": "Xem danh sách và phễu khách hàng",
+      "url": "/leads",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Thêm khách hàng mới",
+      "short_name": "Thêm Lead",
+      "description": "Ghi nhận nhanh khách hàng tiềm năng",
+      "url": "/leads/new",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Lịch tư vấn",
+      "short_name": "Lịch hẹn",
+      "description": "Theo dõi các buổi gặp khách hàng",
+      "url": "/consultations",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

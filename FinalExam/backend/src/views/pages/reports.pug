@@ -1,0 +1,192 @@
+extends ../layouts/main
+
+block headExtra
+  script(src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js")
+
+block pageHeading
+  | Báo cáo &amp; Thống kê kinh doanh
+
+block topbarActions
+  button.btn.btn-outline.btn-sm.no-print(type="button", onclick="window.print()") In báo cáo
+  a.btn.btn-primary.btn-sm.no-print(href="/api/leads/export/csv") Xuất CSV Leads
+
+block content
+  .kpi-grid.kpi-grid-4
+    .kpi-card
+      .kpi-label Tổng Lead hoạt động
+      .kpi-value= report.kpis.totalLeads
+      .kpi-foot= `${report.kpis.totalCustomersWon} đã chuyển đổi WON`
+    .kpi-card.k-green
+      .kpi-label Doanh thu đã chốt
+      .kpi-value= formatCurrencyVND(report.kpis.wonRevenue)
+      .kpi-foot= `${report.quotesByStatus.APPROVED} báo giá APPROVED`
+    .kpi-card.k-violet
+      .kpi-label Giá trị Pipeline mở
+      .kpi-value= formatCurrencyVND(report.kpis.pipelineValue)
+      .kpi-foot Loại trừ Lost
+    .kpi-card.k-amber
+      .kpi-label Tỷ lệ chuyển đổi
+      .kpi-value= `${report.kpis.conversionRate}%`
+      .kpi-foot Toàn bộ phễu bán hàng
+
+  .grid-2
+    .card
+      .card-header
+        div
+          h3.card-title Doanh thu chốt theo tháng
+          p.card-subtitle Tổng hợp thực tế 6 tháng gần nhất
+      .card-body
+        .chart-box
+          canvas#repRevChart
+
+    .card
+      .card-header
+        div
+          h3.card-title Số lượng Lead mới theo tháng
+          p.card-subtitle Tăng trưởng nguồn khách hàng tiềm năng
+      .card-body
+        .chart-box
+          canvas#repLeadsChart
+
+  .grid-2
+    .card
+      .card-header
+        div
+          h3.card-title Hiệu quả theo nguồn khách hàng (Source ROI)
+          p.card-subtitle Số lượng và tổng giá trị dự kiến theo từng kênh
+      .table-wrap
+        table.data-table(style="min-width:420px;")
+          thead
+            tr
+              th Kênh / Nguồn
+              th.text-right Số Lead
+              th.text-right Tỷ trọng
+              th.text-right Tổng giá trị
+          tbody
+            each val, key in report.leadsBySource
+              - const pct = report.kpis.totalLeads > 0 ? Math.round((val / report.kpis.totalLeads) * 1000) / 10 : 0
+              tr
+                td(style="font-weight:600;")= SOURCE_LABELS[key] || key
+                td.text-right= val
+                td.text-right= `${pct}%`
+                td.text-right.cell-money= formatCurrencyVND(report.valueBySource[key] || 0)
+
+    .card
+      .card-header
+        div
+          h3.card-title Phân tích phễu chuyển đổi
+          p.card-subtitle Số lượng &amp; giá trị theo từng giai đoạn cơ hội
+      .table-wrap
+        table.data-table(style="min-width:420px;")
+          thead
+            tr
+              th Giai đoạn
+              th.text-right Số Lead
+              th.text-right Tỷ lệ
+              th.text-right Giá trị
+          tbody
+            each row in report.conversionByStage
+              tr
+                td
+                  span.badge(class=`badge-${row.stage}`)= STAGE_LABELS[row.stage] || row.stage
+                td.text-right(style="font-weight:700;")= row.count
+                td.text-right= `${row.rate}%`
+                td.text-right.cell-money= formatCurrencyVND(row.value)
+
+  .card
+    .card-header
+      div
+        h3.card-title Bảng tổng hợp hiệu suất nhân viên kinh doanh
+        p.card-subtitle Số liệu thật từ các collection users, leads, quotes và consultations
+    .table-wrap
+      table.data-table
+        thead
+          tr
+            th Nhân viên
+            th Phòng ban
+            th.text-right Lead
+            th.text-right BG đã gửi
+            th.text-right Lịch xong
+            th.text-right Tỷ lệ chốt
+            th.text-right Doanh thu duyệt
+        tbody
+          each rep in report.leaderboard
+            tr
+              td
+                .table-avatar-row
+                  img.avatar-sm(src=rep.avatarUrl || '/images/avatar-sales-1.jpg', alt=rep.name)
+                  div
+                    span.cell-primary= rep.name
+                    span.cell-secondary= rep.email
+              td= rep.department
+              td.text-right(style="font-weight:700;")= rep.leadsCount
+              td.text-right= rep.quotesSubmitted
+              td.text-right= `${rep.doneConsults}/${rep.totalConsults}`
+              td.text-right= `${rep.conversionRate}%`
+              td.text-right.cell-money= formatCurrencyVND(rep.revenue)
+
+block scripts
+  script.
+    const monthlyRevenue = !{JSON.stringify(report.monthlyRevenue)};
+    const monthlyLeads = !{JSON.stringify(report.monthlyLeads)};
+    let repCharts = [];
+
+    function renderReportCharts() {
+      repCharts.forEach((c) => c.destroy());
+      repCharts = [];
+      const isDark = window.getApexTheme() === 'dark';
+      const gridColor = isDark ? 'rgba(148,163,184,0.14)' : '#eef2f7';
+      const tickColor = isDark ? '#cbd5e1' : '#475569';
+
+      repCharts.push(new Chart(document.getElementById('repRevChart'), {
+        type: 'bar',
+        data: {
+          labels: monthlyRevenue.map((m) => m.label),
+          datasets: [{
+            label: 'Doanh thu',
+            data: monthlyRevenue.map((m) => m.revenue),
+            backgroundColor: '#059669',
+            borderRadius: 8,
+            maxBarThickness: 44,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, callback: (v) => (v >= 1e6 ? `${Math.round(v / 1e6)}M` : v) } },
+            x: { grid: { display: false }, ticks: { color: tickColor } },
+          },
+        },
+      }));
+
+      repCharts.push(new Chart(document.getElementById('repLeadsChart'), {
+        type: 'line',
+        data: {
+          labels: monthlyLeads.map((m) => m.label),
+          datasets: [{
+            label: 'Lead mới',
+            data: monthlyLeads.map((m) => m.count),
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, 0.16)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 4,
+            pointBackgroundColor: '#2563eb',
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: tickColor, precision: 0 } },
+            x: { grid: { display: false }, ticks: { color: tickColor } },
+          },
+        },
+      }));
+    }
+
+    renderReportCharts();
+    window.addEventListener('apexcrm:themechange', renderReportCharts);

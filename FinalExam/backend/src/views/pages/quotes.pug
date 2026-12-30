@@ -1,0 +1,62 @@
+extends ../layouts/main
+include ../partials/pagination
+
+block pageHeading
+  | Phê duyệt báo giá (Quotes)
+
+block content
+  .alert.alert-info
+    strong Nguyên tắc bảo mật:
+    |  Quản lý chỉ nhìn thấy các báo giá đã gửi duyệt (SUBMITTED, APPROVED, REJECTED). Báo giá nháp (DRAFT) của nhân viên được giữ riêng tư cho đến khi họ gửi.
+
+  form.filter-bar(method="GET", action="/quotes")
+    select.form-control(name="status", style="width:auto;min-width:200px;")
+      option(value="") Tất cả trạng thái đã gửi
+      each st in statuses
+        option(value=st, selected=filters.status === st)= QUOTE_STATUS_LABELS[st]
+    button.btn.btn-navy.btn-sm(type="submit") Lọc
+    if filters.status
+      a.btn.btn-ghost.btn-sm(href="/quotes") Xóa lọc
+
+  .card
+    .table-wrap
+      if quotes.length === 0
+        .empty-state
+          h4 Chưa có báo giá nào khớp bộ lọc
+          p Khi nhân viên Sales gửi báo giá từ ứng dụng Android, báo giá sẽ hiển thị tại đây.
+      else
+        table.data-table
+          thead
+            tr
+              th Mã / Tiêu đề
+              th Khách hàng
+              th Nhân viên gửi
+              th Tổng tiền
+              th Hạn hiệu lực
+              th Trạng thái
+              th.text-right Thao tác
+          tbody
+            each q in quotes
+              tr
+                td
+                  a.cell-primary(href=`/quotes/${q._id}`)= q.quoteCode
+                  span.cell-secondary= q.title
+                td
+                  if q.leadId
+                    a.cell-primary(href=`/leads/${q.leadId._id}`)= q.leadId.fullName
+                    span.cell-secondary= q.leadId.company
+                  else
+                    | —
+                td
+                  .table-avatar-row
+                    img.avatar-sm(src=(q.ownerId && q.ownerId.avatarUrl) || '/images/avatar-sales-1.jpg', alt="")
+                    span= q.ownerId ? q.ownerId.name : '—'
+                td
+                  span.cell-money= formatCurrencyVND(q.totalAmount)
+                td= formatDateVN(q.validUntil)
+                td
+                  span.badge(class=`badge-${q.status}`)= QUOTE_STATUS_LABELS[q.status]
+                td.text-right
+                  a.btn.btn-sm(href=`/quotes/${q._id}`, class=q.status === 'SUBMITTED' ? 'btn-primary' : 'btn-outline')
+                    = q.status === 'SUBMITTED' ? 'Xét duyệt' : 'Chi tiết'
+    +paginationBar(pagination, '/quotes', filters)

@@ -1,0 +1,73 @@
+extends ../layouts/main
+
+block pageHeading
+  | Cài đặt hệ thống ApexCRM
+
+block content
+  .kpi-grid.kpi-grid-4
+    .kpi-card.k-green
+      .kpi-label Trạng thái MongoDB
+      .kpi-value(style="font-size:17px;")= stats.dbState
+      .kpi-foot= `Database: ${stats.dbName}`
+    .kpi-card
+      .kpi-label Tổng bản ghi Users
+      .kpi-value= stats.collections.users
+      .kpi-foot Collection accounts
+    .kpi-card.k-violet
+      .kpi-label Leads / Quotes / Lịch
+      .kpi-value= `${stats.collections.leads} / ${stats.collections.quotes} / ${stats.collections.consultations}`
+      .kpi-foot Dữ liệu thực tế trong MongoDB
+    .kpi-card.k-cyan
+      .kpi-label Runtime NodeJS
+      .kpi-value= stats.nodeVersion
+      .kpi-foot= `Uptime: ${Math.floor(stats.uptimeSeconds / 60)} phút`
+
+  .grid-2
+    .card
+      .card-header
+        div
+          h3.card-title Giao diện &amp; Trải nghiệm
+          p.card-subtitle Cài đặt được lưu cục bộ trên trình duyệt của bạn
+      .card-body
+        .list-item
+          div
+            span.cell-primary Chế độ hiển thị (Light / Dark Mode)
+            span.cell-secondary Chuyển đổi nhanh giữa tông sáng doanh nghiệp và tông tối dịu mắt
+          button.btn.btn-outline.btn-sm(type="button", data-toggle-theme)
+            span(data-theme-label) Chế độ tối
+        .list-item
+          div
+            span.cell-primary Cài đặt Progressive Web App (PWA)
+            span.cell-secondary Ghim ApexCRM lên màn hình chính điện thoại hoặc máy tính
+          button.btn.btn-primary.btn-sm(type="button", data-pwa-install) Cài đặt PWA
+        .list-item
+          div
+            span.cell-primary Reset trạng thái banner PWA
+            span.cell-secondary Hiển thị lại thanh gợi ý tải ứng dụng ở đầu trang
+          button.btn.btn-outline.btn-sm(type="button", onclick="localStorage.removeItem('apexcrm_pwa_dismissed');showToast('Đã đặt lại banner PWA!','success');") Đặt lại
+
+    .card
+      .card-header
+        div
+          h3.card-title Thông tin phiên bản &amp; API
+          p.card-subtitle Đồng bộ Web Quản trị, PWA và Android (React Native / Expo)
+      .card-body
+        .meta-grid
+          div
+            .meta-label Tên hệ thống
+            .meta-value ApexCRM Enterprise
+          div
+            .meta-label Phiên bản giao diện
+            .meta-value v2.0 Pro (Light &amp; Dark)
+          div
+            .meta-label REST API Health
+            .meta-value
+              a(href="/api/health", target="_blank") /api/health
+          div
+            .meta-label Manifest PWA
+            .meta-value
+              a(href="/manifest.webmanifest", target="_blank") /manifest.webmanifest
+        .mt-4.flex.gap-2.flex-wrap
+          a.btn.btn-outline.btn-sm(href="/profile") Quản lý hồ sơ Admin
+          a.btn.btn-outline.btn-sm(href="/accounts") Quản lý tài khoản
+          a.btn.btn-outline.btn-sm(href="/reports") Báo cáo tổng hợp

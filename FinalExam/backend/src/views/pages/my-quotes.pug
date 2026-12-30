@@ -1,0 +1,201 @@
+extends ../layouts/main
+include ../partials/pagination
+
+block pageHeading
+  | Không gian Sales &amp; Báo giá của tôi
+
+block topbarActions
+  button.btn.btn-primary.btn-sm(type="button", onclick="openModal('newQuoteModal')") + Tạo báo giá nháp
+
+block content
+  .kpi-grid
+    .kpi-card
+      .kpi-label Khách hàng phụ trách
+      .kpi-value= summary.myLeadsCount
+    .kpi-card
+      .kpi-label Báo giá nháp (DRAFT)
+      .kpi-value= summary.quotesByStatus.DRAFT || 0
+    .kpi-card
+      .kpi-label Đang chờ duyệt
+      .kpi-value= summary.quotesByStatus.SUBMITTED || 0
+    .kpi-card
+      .kpi-label Doanh số đã duyệt
+      .kpi-value= formatCurrencyVND(summary.approvedRevenue)
+
+  form.filter-bar(method="GET", action="/my-quotes")
+    select.form-control(name="status", style="width:auto;min-width:190px;")
+      option(value="") Tất cả trạng thái
+      each st in statuses
+        option(value=st, selected=filters.status === st)= QUOTE_STATUS_LABELS[st]
+    button.btn.btn-navy.btn-sm(type="submit") Lọc
+    if filters.status
+      a.btn.btn-ghost.btn-sm(href="/my-quotes") Xóa lọc
+
+  .card
+    .card-header
+      div
+        h3.card-title Danh sách báo giá cá nhân
+        p.card-subtitle Đồng bộ hai chiều với màn hình Báo giá trên ứng dụng Android.
+    .table-wrap
+      if quotes.length === 0
+        .empty-state
+          h4 Chưa có báo giá nào
+          p Tạo báo giá dự thảo trên Web hoặc ứng dụng Android để bắt đầu quy trình phê duyệt.
+      else
+        table.data-table
+          thead
+            tr
+              th Mã / Tiêu đề
+              th Khách hàng
+              th Tổng tiền
+              th Hạn hiệu lực
+              th Trạng thái
+              th.text-right Thao tác
+          tbody
+            each q in quotes
+              tr
+                td
+                  a.cell-primary(href=`/quotes/${q._id}`)= q.quoteCode
+                  span.cell-secondary= q.title
+                td
+                  if q.leadId
+                    span.cell-primary= q.leadId.fullName
+                    span.cell-secondary= q.leadId.company
+                td
+                  span.cell-money= formatCurrencyVND(q.totalAmount)
+                td= formatDateVN(q.validUntil)
+                td
+                  span.badge(class=`badge-${q.status}`)= QUOTE_STATUS_LABELS[q.status]
+                td.text-right(style="white-space:nowrap;")
+                  a.btn.btn-outline.btn-sm(href=`/quotes/${q._id}`) Xem
+                  if q.status === 'DRAFT'
+                    | 
+                    button.btn.btn-primary.btn-sm(type="button", data-submit-quote=q._id) Gửi duyệt
+                    | 
+                    button.btn.btn-ghost.btn-sm(type="button", style="color:#dc2626;", data-del-quote=q._id) Xóa
+    +paginationBar(pagination, '/my-quotes', filters)
+
+  //- Modal Create Draft Quote
+  #newQuoteModal.modal-backdrop
+    .modal-dialog(style="max-width:640px;")
+      .modal-head
+        h3 Tạo báo giá nháp (DRAFT)
+        button.btn.btn-ghost.btn-sm(type="button", onclick="closeModal('newQuoteModal')") ✕
+      form#newQuoteForm
+        .modal-body
+          #nqErr.alert.alert-danger.hidden
+          .form-group
+            label.form-label Khách hàng tiềm năng
+              span.req *
+            select.form-control(name="leadId", required)
+              option(value="") -- Chọn khách hàng --
+              each l in leads.filter(x => !x.hasApprovedQuote)
+                option(value=l._id, selected=filters.leadId === l._id.toString())= `${l.fullName} — ${l.company}`
+          .form-group
+            label.form-label Tiêu đề báo giá
+              span.req *
+            input.form-control(type="text", name="title", required, placeholder="vd: Báo giá gói ApexCRM Pro 15 tài khoản")
+          .form-grid
+            .form-group
+              label.form-label Hạn hiệu lực
+                span.req *
+              input.form-control(type="date", name="validUntil", required)
+            .form-group
+              label.form-label Chiết khấu (%)
+              input.form-control(type="number", name="discountPercent", min="0", max="50", value="0")
+          .form-group
+            label.form-label Hạng mục báo giá
+              span.req *
+            #itemsContainer(style="display:flex;flex-direction:column;gap:8px;")
+              .item-row(style="display:grid;grid-template-columns:2fr 0.7fr 1.2fr;gap:8px;")
+                input.form-control(type="text", data-item="name", placeholder="Tên sản phẩm / dịch vụ", required)
+                input.form-control(type="number", data-item="quantity", min="1", value="1", required)
+                input.form-control(type="number", data-item="unitPrice", min="0", placeholder="Đơn giá VNĐ", required)
+            button#addItemBtn.btn.btn-outline.btn-sm.mt-3(type="button", style="align-self:flex-start;") + Thêm hạng mục
+          .form-group
+            label.form-label Ghi chú
+            textarea.form-control(name="notes", placeholder="Điều khoản thanh toán, bảo hành...")
+        .modal-foot
+          button.btn.btn-outline(type="button", onclick="closeModal('newQuoteModal')") Hủy
+          button.btn.btn-primary(type="submit") Lưu báo giá nháp
+
+block scripts
+  script.
+    const nqForm = document.getElementById('newQuoteForm');
+    const nqErr = document.getElementById('nqErr');
+    const itemsBox = document.getElementById('itemsContainer');
+
+    const future = new Date(Date.now() + 14 * 24 * 3600 * 1000);
+    nqForm.validUntil.value = future.toISOString().slice(0, 10);
+
+    document.getElementById('addItemBtn').addEventListener('click', () => {
+      const row = document.createElement('div');
+      row.className = 'item-row';
+      row.style = 'display:grid;grid-template-columns:2fr 0.7fr 1.2fr;gap:8px;';
+      row.innerHTML = `
+        <input class="form-control" type="text" data-item="name" placeholder="Tên sản phẩm / dịch vụ" required />
+        <input class="form-control" type="number" data-item="quantity" min="1" value="1" required />
+        <input class="form-control" type="number" data-item="unitPrice" min="0" placeholder="Đơn giá VNĐ" required />
+      `;
+      itemsBox.appendChild(row);
+    });
+
+    nqForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      nqErr.classList.add('hidden');
+      const items = [...itemsBox.querySelectorAll('.item-row')].map((row) => ({
+        name: row.querySelector('[data-item="name"]').value.trim(),
+        quantity: Number(row.querySelector('[data-item="quantity"]').value),
+        unitPrice: Number(row.querySelector('[data-item="unitPrice"]').value),
+      }));
+      try {
+        await window.apiFetch('/api/quotes', {
+          method: 'POST',
+          body: {
+            leadId: nqForm.leadId.value,
+            title: nqForm.title.value.trim(),
+            validUntil: new Date(nqForm.validUntil.value).toISOString(),
+            discountPercent: Number(nqForm.discountPercent.value || 0),
+            notes: nqForm.notes.value.trim(),
+            items,
+          },
+        });
+        window.showToast('Đã tạo báo giá nháp!', 'success');
+        window.location.reload();
+      } catch (err) {
+        nqErr.textContent = err.message;
+        nqErr.classList.remove('hidden');
+      }
+    });
+
+    document.querySelectorAll('[data-submit-quote]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('Gửi báo giá này cho Quản lý duyệt?')) return;
+        try {
+          await window.apiFetch(`/api/quotes/${btn.dataset.submitQuote}/submit`, { method: 'PUT', body: {} });
+          window.showToast('Đã gửi duyệt!', 'success');
+          window.location.reload();
+        } catch (err) {
+          window.showToast(err.message, 'error');
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-del-quote]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const ok = await window.confirmAction({
+          title: 'Xóa báo giá nháp',
+          message: 'Bạn có chắc chắn muốn xóa vĩnh viễn bản nháp báo giá này?',
+          confirmText: 'Xóa nháp',
+          danger: true,
+        });
+        if (!ok) return;
+        try {
+          await window.apiFetch(`/api/quotes/${btn.dataset.delQuote}`, { method: 'DELETE' });
+          window.showToast('Đã xóa bản nháp.', 'success');
+          window.location.reload();
+        } catch (err) {
+          window.showToast(err.message, 'error');
+        }
+      });
+    });

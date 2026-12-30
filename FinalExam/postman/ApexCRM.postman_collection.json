@@ -1,0 +1,355 @@
+{
+  "info": {
+    "name": "ApexCRM - Sales CRM REST API",
+    "description": "Bộ sưu tập kiểm thử đầy đủ 25+ REST API cho đề tài 01. Sales CRM – Khách hàng tiềm năng (NodeJS + Express + MongoDB + React Native Expo).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00. Health",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" }
+        }
+      ]
+    },
+    {
+      "name": "01. Auth & Profile",
+      "item": [
+        {
+          "name": "POST /auth/register (SALES)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.data && json.data.token) { pm.environment.set('salesToken', json.data.token); }",
+                "pm.test('Status 201', () => pm.response.to.have.status(201));"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Nguyễn Thảo Linh\",\n  \"email\": \"linh.nguyen@apexcrm.vn\",\n  \"phone\": \"0912345678\",\n  \"password\": \"Sales@123456\"\n}" },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "POST /auth/login (ADMIN)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.data && json.data.token) { pm.environment.set('adminToken', json.data.token); }",
+                "pm.test('Status 200', () => pm.response.to.have.status(200));"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"vanthuong@apexcrm.vn\",\n  \"password\": \"vanthuong\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "POST /auth/login (SALES A)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.data && json.data.token) { pm.environment.set('salesToken', json.data.token); }",
+                "pm.test('Status 200', () => pm.response.to.have.status(200));"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"vy.tran@apexcrm.vn\",\n  \"password\": \"Sales@123456\"\n}" },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "GET /profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{salesToken}}" }],
+            "url": "{{baseUrl}}/profile"
+          }
+        },
+        {
+          "name": "PUT /profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{salesToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Trần Thảo Vy\",\n  \"phone\": \"0912 345 678\"\n}" },
+            "url": "{{baseUrl}}/profile"
+          }
+        },
+        {
+          "name": "GET /users (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/users"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Leads (Khách hàng tiềm năng)",
+      "item": [
+        {
+          "name": "GET /leads",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/leads"
+          }
+        },
+        {
+          "name": "POST /leads (Create)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.data && json.data._id) { pm.environment.set('leadId', json.data._id); }",
+                "pm.test('Status 201', () => pm.response.to.have.status(201));"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{salesToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Phạm Hoàng Anh\",\n  \"company\": \"Công ty Công nghệ Ánh Dương\",\n  \"phone\": \"0909 555 123\",\n  \"email\": \"anh.pham@anhduong.example.vn\",\n  \"source\": \"EVENT\",\n  \"estimatedValue\": 115000000,\n  \"notes\": \"Gặp tại triển lãm công nghệ.\"\n}"
+            },
+            "url": "{{baseUrl}}/leads"
+          }
+        },
+        {
+          "name": "GET /leads/:id",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{salesToken}}" }],
+            "url": "{{baseUrl}}/leads/{{leadId}}"
+          }
+        },
+        {
+          "name": "PUT /leads/:id",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{salesToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"estimatedValue\": 135000000\n}" },
+            "url": "{{baseUrl}}/leads/{{leadId}}"
+          }
+        },
+        {
+          "name": "PUT /leads/:id/stage",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{salesToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"stage\": \"QUALIFIED\"\n}" },
+            "url": "{{baseUrl}}/leads/{{leadId}}/stage"
+          }
+        },
+        {
+          "name": "GET /leads/export/csv",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/leads/export/csv"
+          }
+        },
+        {
+          "name": "DELETE /leads/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/leads/{{leadId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Quotes (Báo giá)",
+      "item": [
+        {
+          "name": "GET /quotes (SALES)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{salesToken}}" }],
+            "url": "{{baseUrl}}/quotes"
+          }
+        },
+        {
+          "name": "POST /quotes (Create DRAFT)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.data && json.data._id) { pm.environment.set('quoteId', json.data._id); }",
+                "pm.test('Status 201', () => pm.response.to.have.status(201));"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{salesToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leadId\": \"{{leadId}}\",\n  \"title\": \"Báo giá gói Pro 20 user\",\n  \"discountPercent\": 5,\n  \"validUntil\": \"2027-02-01T00:00:00.000Z\",\n  \"items\": [\n    { \"name\": \"ApexCRM Pro (20 user)\", \"quantity\": 20, \"unitPrice\": 4800000 }\n  ],\n  \"notes\": \"Thanh toán theo quý.\"\n}"
+            },
+            "url": "{{baseUrl}}/quotes"
+          }
+        },
+        {
+          "name": "PUT /quotes/:id (Update DRAFT)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{salesToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Báo giá gói Pro 20 user (Cập nhật)\"\n}" },
+            "url": "{{baseUrl}}/quotes/{{quoteId}}"
+          }
+        },
+        {
+          "name": "PUT /quotes/:id/submit",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{salesToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/quotes/{{quoteId}}/submit"
+          }
+        },
+        {
+          "name": "PUT /quotes/:id/review (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"decision\": \"APPROVED\",\n  \"reviewNote\": \"Đồng ý phê duyệt báo giá.\"\n}" },
+            "url": "{{baseUrl}}/quotes/{{quoteId}}/review"
+          }
+        },
+        {
+          "name": "DELETE /quotes/:id (DRAFT only)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{salesToken}}" }],
+            "url": "{{baseUrl}}/quotes/{{quoteId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Consultations (Lịch tư vấn)",
+      "item": [
+        {
+          "name": "GET /consultations",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{salesToken}}" }],
+            "url": "{{baseUrl}}/consultations"
+          }
+        },
+        {
+          "name": "POST /consultations",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.data && json.data._id) { pm.environment.set('consultationId', json.data._id); }",
+                "pm.test('Status 201', () => pm.response.to.have.status(201));"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{salesToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leadId\": \"{{leadId}}\",\n  \"title\": \"Demo sản phẩm trực tuyến\",\n  \"scheduledAt\": \"2027-01-15T03:00:00.000Z\",\n  \"meetingType\": \"ONLINE\",\n  \"location\": \"Google Meet\",\n  \"agenda\": \"Trình bày quy trình CRM\"\n}"
+            },
+            "url": "{{baseUrl}}/consultations"
+          }
+        },
+        {
+          "name": "PUT /consultations/:id (Mark DONE)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{salesToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"DONE\",\n  \"outcome\": \"Khách đồng ý nhận báo giá chính thức.\"\n}" },
+            "url": "{{baseUrl}}/consultations/{{consultationId}}"
+          }
+        },
+        {
+          "name": "DELETE /consultations/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{salesToken}}" }],
+            "url": "{{baseUrl}}/consultations/{{consultationId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Dashboard",
+      "item": [
+        {
+          "name": "GET /dashboard (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/dashboard"
+          }
+        },
+        {
+          "name": "GET /dashboard/my-summary (SALES)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{salesToken}}" }],
+            "url": "{{baseUrl}}/dashboard/my-summary"
+          }
+        }
+      ]
+    }
+  ]
+}

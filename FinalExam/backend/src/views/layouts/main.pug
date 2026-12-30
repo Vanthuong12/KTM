@@ -1,0 +1,274 @@
+doctype html
+html(lang="vi", data-theme="light")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0, viewport-fit=cover")
+    title= title || 'ApexCRM – Enterprise Sales CRM'
+    meta(name="description", content="Hệ thống Sales CRM cấp doanh nghiệp: quản lý khách hàng tiềm năng, phễu cơ hội, lịch tư vấn và báo giá.")
+    //- Apply saved theme before paint to prevent flash
+    script.
+      (function(){var t=localStorage.getItem('apexcrm_theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}})();
+    //- PWA Meta
+    link(rel="manifest", href="/manifest.webmanifest")
+    meta(name="theme-color", content="#0F2A4A")
+    meta(name="mobile-web-app-capable", content="yes")
+    meta(name="apple-mobile-web-app-capable", content="yes")
+    meta(name="apple-mobile-web-app-status-bar-style", content="black-translucent")
+    meta(name="apple-mobile-web-app-title", content="ApexCRM")
+    link(rel="apple-touch-icon", href="/icons/apple-touch-icon.png")
+    link(rel="icon", type="image/png", sizes="192x192", href="/icons/icon-192.png")
+    //- Typography
+    link(rel="preconnect", href="https://fonts.googleapis.com")
+    link(rel="preconnect", href="https://fonts.gstatic.com", crossorigin)
+    link(rel="stylesheet", href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap")
+    link(rel="stylesheet", href="/css/app.css")
+    block headExtra
+  body
+    #networkBanner.network-banner Bạn đang ngoại tuyến — các thao tác lưu dữ liệu sẽ tạm gián đoạn cho đến khi có mạng trở lại.
+
+    #appShell.app-shell
+      #sidebarOverlay.sidebar-overlay
+      aside#sidebar.sidebar
+        .sidebar-brand-row
+          a.sidebar-brand(href=currentUser && currentUser.role === 'ADMIN' ? '/dashboard' : '/my-quotes')
+            img.brand-logo(src="/images/app-icon.jpg", alt="ApexCRM Logo")
+            .brand-copy
+              .brand-title ApexCRM
+              .brand-sub Enterprise Sales Suite
+          button#collapseSidebarBtn.collapse-btn(type="button", title="Thu gọn / Mở rộng menu", aria-label="Thu gọn menu")
+            svg(width="15", height="15", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2.2")
+              polyline(points="15 18 9 12 15 6")
+
+        nav.sidebar-nav
+          if currentUser && currentUser.role === 'ADMIN'
+            .nav-section-label Kinh doanh &amp; CRM
+            a.nav-link(href="/dashboard", class=activeNav === 'dashboard' ? 'active' : '', title="Tổng quan")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                rect(x="3", y="3", width="7", height="9", rx="1")
+                rect(x="14", y="3", width="7", height="5", rx="1")
+                rect(x="14", y="12", width="7", height="9", rx="1")
+                rect(x="3", y="16", width="7", height="5", rx="1")
+              span.nav-text Tổng quan
+            a.nav-link(href="/leads", class=activeNav === 'leads' ? 'active' : '', title="Khách hàng tiềm năng")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                path(d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2")
+                circle(cx="9", cy="7", r="4")
+                line(x1="19", y1="8", x2="19", y2="14")
+                line(x1="22", y1="11", x2="16", y2="11")
+              span.nav-text Khách hàng tiềm năng
+            a.nav-link(href="/customers", class=activeNav === 'customers' ? 'active' : '', title="Quản lý khách hàng")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                path(d="M3 21h18")
+                path(d="M5 21V7l8-4v18")
+                path(d="M19 21V11l-6-4")
+                path(d="M9 9v.01M9 12v.01M9 15v.01")
+              span.nav-text Quản lý khách hàng
+            a.nav-link(href="/sales-team", class=activeNav === 'sales-team' ? 'active' : '', title="Nhân viên kinh doanh")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                path(d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2")
+                circle(cx="9", cy="7", r="4")
+                path(d="M23 21v-2a4 4 0 0 0-3-3.87")
+                path(d="M16 3.13a4 4 0 0 1 0 7.75")
+              span.nav-text Nhân viên kinh doanh
+            a.nav-link(href="/pipeline", class=activeNav === 'pipeline' ? 'active' : '', title="Phễu cơ hội bán hàng")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                polygon(points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3")
+              span.nav-text Phễu cơ hội bán hàng
+            a.nav-link(href="/quotes", class=activeNav === 'quotes' ? 'active' : '', title="Quản lý báo giá")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                path(d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z")
+                polyline(points="14 2 14 8 20 8")
+                line(x1="16", y1="13", x2="8", y2="13")
+                line(x1="16", y1="17", x2="8", y2="17")
+              span.nav-text Quản lý báo giá
+              if navBadges && navBadges.pendingQuotes > 0
+                span.nav-badge= navBadges.pendingQuotes
+            a.nav-link(href="/consultations", class=activeNav === 'consultations' ? 'active' : '', title="Lịch tư vấn")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                rect(x="3", y="4", width="18", height="18", rx="2", ry="2")
+                line(x1="16", y1="2", x2="16", y2="6")
+                line(x1="8", y1="2", x2="8", y2="6")
+                line(x1="3", y1="10", x2="21", y2="10")
+              span.nav-text Lịch tư vấn
+
+            .nav-section-label Phân tích &amp; Hệ thống
+            a.nav-link(href="/reports", class=activeNav === 'reports' ? 'active' : '', title="Báo cáo và thống kê")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                line(x1="18", y1="20", x2="18", y2="10")
+                line(x1="12", y1="20", x2="12", y2="4")
+                line(x1="6", y1="20", x2="6", y2="14")
+              span.nav-text Báo cáo &amp; thống kê
+            a.nav-link(href="/notifications", class=activeNav === 'notifications' ? 'active' : '', title="Thông báo")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                path(d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9")
+                path(d="M13.73 21a2 2 0 0 1-3.46 0")
+              span.nav-text Thông báo
+              if navBadges && navBadges.alertsTotal > 0
+                span.nav-badge.blue= navBadges.alertsTotal
+            a.nav-link(href="/accounts", class=activeNav === 'accounts' ? 'active' : '', title="Quản lý tài khoản")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                path(d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z")
+              span.nav-text Quản lý tài khoản
+            a.nav-link(href="/settings", class=activeNav === 'settings' ? 'active' : '', title="Cài đặt hệ thống")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                circle(cx="12", cy="12", r="3")
+                path(d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z")
+              span.nav-text Cài đặt hệ thống
+          else
+            .nav-section-label Không gian Sales Rep
+            a.nav-link(href="/my-quotes", class=activeNav === 'my-quotes' ? 'active' : '', title="Báo giá của tôi")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                path(d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z")
+                polyline(points="14 2 14 8 20 8")
+              span.nav-text Báo giá của tôi
+            a.nav-link(href="/leads", class=activeNav === 'leads' ? 'active' : '', title="Khách hàng tiềm năng")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                path(d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2")
+                circle(cx="9", cy="7", r="4")
+              span.nav-text Khách hàng phụ trách
+            a.nav-link(href="/pipeline", class=activeNav === 'pipeline' ? 'active' : '', title="Phễu cơ hội")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                polygon(points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3")
+              span.nav-text Phễu cơ hội bán hàng
+            a.nav-link(href="/customers", class=activeNav === 'customers' ? 'active' : '', title="Khách hàng đã chốt")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                path(d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4")
+              span.nav-text Quản lý khách hàng
+            a.nav-link(href="/consultations", class=activeNav === 'consultations' ? 'active' : '', title="Lịch tư vấn")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                rect(x="3", y="4", width="18", height="18", rx="2", ry="2")
+                line(x1="16", y1="2", x2="16", y2="6")
+                line(x1="8", y1="2", x2="8", y2="6")
+                line(x1="3", y1="10", x2="21", y2="10")
+              span.nav-text Lịch tư vấn
+            a.nav-link(href="/notifications", class=activeNav === 'notifications' ? 'active' : '', title="Thông báo")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                path(d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9")
+                path(d="M13.73 21a2 2 0 0 1-3.46 0")
+              span.nav-text Thông báo
+              if navBadges && navBadges.alertsTotal > 0
+                span.nav-badge.blue= navBadges.alertsTotal
+            a.nav-link(href="/profile", class=activeNav === 'profile' ? 'active' : '', title="Hồ sơ cá nhân")
+              svg.nav-icon(viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                path(d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2")
+                circle(cx="12", cy="7", r="4")
+              span.nav-text Hồ sơ cá nhân
+
+        .sidebar-footer
+          button.pwa-sidebar-btn.hidden(type="button", data-pwa-install, title="Cài đặt App (PWA)")
+            svg(width="15", height="15", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2.2")
+              path(d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4")
+              polyline(points="7 10 12 15 17 10")
+              line(x1="12", y1="15", x2="12", y2="3")
+            span.pwa-label Cài đặt App (PWA)
+          if currentUser
+            .user-mini
+              a.user-mini-link(href="/profile", title="Xem & chỉnh sửa hồ sơ cá nhân")
+                img.user-avatar(src=currentUser.avatarUrl || '/images/avatar-admin.jpg', alt=currentUser.name)
+                .user-meta
+                  .user-name= currentUser.name
+                  .user-role= currentUser.role === 'ADMIN' ? 'SUPER ADMIN' : 'SALES REP'
+              button.logout-icon-btn(type="button", title="Đăng xuất", data-logout)
+                svg(width="17", height="17", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                  path(d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4")
+                  polyline(points="16 17 21 12 16 7")
+                  line(x1="21", y1="12", x2="9", y2="12")
+
+      .main-area
+        header.topbar
+          .topbar-left
+            button#menuToggle.menu-toggle(type="button", aria-label="Mở menu")
+              svg(width="20", height="20", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                line(x1="3", y1="6", x2="21", y2="6")
+                line(x1="3", y1="12", x2="21", y2="12")
+                line(x1="3", y1="18", x2="21", y2="18")
+            h1.page-title
+              block pageHeading
+                = title
+            .global-search
+              svg.global-search-icon(width="16", height="16", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                circle(cx="11", cy="11", r="8")
+                line(x1="21", y1="21", x2="16.65", y2="16.65")
+              input#globalSearchInput.global-search-input(type="search", placeholder="Tìm nhanh Lead, báo giá, lịch hẹn...", autocomplete="off")
+              #globalSearchResults.search-results
+
+          .topbar-actions
+            block topbarActions
+            button.icon-btn(type="button", data-toggle-theme, title="Chuyển chế độ Sáng / Tối", aria-label="Chuyển theme")
+              svg(data-theme-icon-moon, width="17", height="17", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                path(d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z")
+              svg.hidden(data-theme-icon-sun, width="17", height="17", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                circle(cx="12", cy="12", r="5")
+                line(x1="12", y1="1", x2="12", y2="3")
+                line(x1="12", y1="21", x2="12", y2="23")
+                line(x1="4.22", y1="4.22", x2="5.64", y2="5.64")
+                line(x1="18.36", y1="18.36", x2="19.78", y2="19.78")
+                line(x1="1", y1="12", x2="3", y2="12")
+                line(x1="21", y1="12", x2="23", y2="12")
+                line(x1="4.22", y1="19.78", x2="5.64", y2="18.36")
+                line(x1="18.36", y1="5.64", x2="19.78", y2="4.22")
+            a.icon-btn(href="/notifications", title="Thông báo")
+              svg(width="17", height="17", viewBox="0 0 24 24", fill="none", stroke="currentColor", stroke-width="2")
+                path(d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9")
+                path(d="M13.73 21a2 2 0 0 1-3.46 0")
+              if navBadges && navBadges.alertsTotal > 0
+                span.icon-btn-dot
+            button.btn.btn-outline.btn-sm.hidden(type="button", data-pwa-install)
+              span.topbar-pwa-label Cài App
+
+        main.content-wrap
+          #pwaBanner.pwa-banner
+            .pwa-banner-info
+              img(src="/icons/icon-192.png", alt="ApexCRM")
+              div
+                strong Tải ApexCRM về màn hình chính
+                div(style="font-size:12px;color:#dbeafe;") Truy cập nhanh như ứng dụng gốc trên Android, iOS và Desktop.
+            .flex.gap-2
+              button.btn.btn-sm(type="button", data-pwa-install, style="background:#fff;color:#0f2a4a;") Cài đặt ngay
+              button.btn.btn-sm.btn-ghost(type="button", data-pwa-dismiss, style="color:#dbeafe;") Để sau
+
+          block content
+
+    //- Global Confirm Modal
+    #confirmModal.modal-backdrop
+      .modal-dialog(style="max-width:420px;")
+        .modal-head
+          h3#confirmTitle Xác nhận thao tác
+        .modal-body
+          p#confirmMessage(style="margin:0;color:var(--text-secondary);font-size:14px;") Bạn có chắc chắn muốn thực hiện?
+        .modal-foot
+          button#confirmCancelBtn.btn.btn-outline(type="button") Hủy bỏ
+          button#confirmOkBtn.btn.btn-danger(type="button") Xác nhận
+
+    //- PWA Manual Install Guide Modal
+    #pwaGuideModal.modal-backdrop
+      .modal-dialog
+        .modal-head
+          h3 Cài đặt ApexCRM về thiết bị (PWA)
+          button.btn.btn-ghost.btn-sm(type="button", onclick="closeModal('pwaGuideModal')") ✕
+        .modal-body
+          .flex.items-center.gap-3.mb-4
+            img(src="/icons/icon-192.png", alt="ApexCRM", style="width:52px;height:52px;border-radius:12px;")
+            div
+              strong(style="font-size:15px;color:var(--heading);") ApexCRM – Sales CRM
+              div.text-muted(style="font-size:12.5px;") Hoạt động độc lập ở chế độ toàn màn hình &amp; hỗ trợ trang ngoại tuyến.
+          #pwaIosHint.alert.alert-info.hidden
+            strong Hướng dẫn cho iPhone / iPad (Safari):
+            br
+            | 1. Nhấn nút Chia sẻ (ô vuông có mũi tên lên) ở thanh dưới cùng.
+            br
+            | 2. Chọn "Thêm vào MH chính" → nhấn "Thêm".
+          div(style="font-size:13.5px;color:var(--text-secondary);line-height:1.7;")
+            strong Trên Android (Chrome / Samsung Internet):
+            br
+            | • Nhấn menu ⋮ góc trên phải → chọn "Cài đặt ứng dụng".
+            br
+            br
+            strong Trên Máy tính (Chrome / Edge):
+            br
+            | • Nhấn biểu tượng cài đặt ở cuối thanh địa chỉ URL → xác nhận "Install".
+        .modal-foot
+          button.btn.btn-primary(type="button", onclick="closeModal('pwaGuideModal')") Đã hiểu
+
+    script(src="/js/app.js")
+    block scripts

@@ -1,0 +1,151 @@
+extends ../layouts/main
+include ../partials/pagination
+
+block pageHeading
+  | Khách hàng tiềm năng (Leads &amp; Pipeline)
+
+block topbarActions
+  a.btn.btn-outline.btn-sm(href="/api/leads/export/csv") Xuất CSV
+  a.btn.btn-primary.btn-sm(href="/leads/new") + Thêm Lead
+
+block content
+  form.filter-bar(method="GET", action="/leads")
+    input.form-control.filter-input(type="text", name="q", value=filters.q || '', placeholder="Tìm theo tên, công ty, số điện thoại, email...")
+    select.form-control(name="stage", style="width:auto;min-width:165px;")
+      option(value="") Tất cả giai đoạn
+      each s in stages
+        option(value=s, selected=filters.stage === s)= STAGE_LABELS[s]
+    select.form-control(name="source", style="width:auto;min-width:155px;")
+      option(value="") Tất cả nguồn
+      each src in sources
+        option(value=src, selected=filters.source === src)= SOURCE_LABELS[src]
+    if currentUser.role === 'ADMIN' && salesUsers.length
+      select.form-control(name="assignedTo", style="width:auto;min-width:165px;")
+        option(value="") Mọi nhân viên
+        each u in salesUsers
+          option(value=u.id, selected=filters.assignedTo === u.id)= u.name
+    button.btn.btn-navy.btn-sm(type="submit") Lọc
+    if filters.q || filters.stage || filters.source || filters.assignedTo
+      a.btn.btn-ghost.btn-sm(href="/leads") Xóa lọc
+    .segmented(style="margin-left:auto;")
+      button#btnTableView.active(type="button") Bảng
+      button#btnKanbanView(type="button") Kanban
+
+  if leads.length === 0
+    .card
+      .empty-state
+        h4 Không tìm thấy khách hàng tiềm năng nào
+        p Thử thay đổi điều kiện lọc hoặc thêm khách hàng mới để bắt đầu theo dõi.
+        a.btn.btn-primary(href="/leads/new") + Thêm Lead đầu tiên
+  else
+    //- Table View
+    #tableView.card
+      .table-wrap
+        table.data-table
+          thead
+            tr
+              th Khách hàng / Công ty
+              th Liên hệ
+              th Nguồn
+              th Giai đoạn
+              th Giá trị dự kiến
+              th Phụ trách
+              th.text-right Thao tác
+          tbody
+            each lead in leads
+              tr
+                td
+                  a.cell-primary(href=`/leads/${lead._id}`)= lead.fullName
+                  span.cell-secondary= lead.company
+                td
+                  span(style="font-weight:500;")= lead.phone
+                  if lead.email
+                    span.cell-secondary= lead.email
+                td
+                  span.badge.badge-DRAFT= SOURCE_LABELS[lead.source] || lead.source
+                td
+                  span.badge(class=`badge-${lead.stage}`)= STAGE_LABELS[lead.stage] || lead.stage
+                  if lead.hasApprovedQuote
+                    div(style="font-size:11px;color:#059669;font-weight:600;margin-top:3px;") ✓ #{lead.approvedQuoteCode}
+                td
+                  span.cell-money= formatCurrencyVND(lead.estimatedValue)
+                td
+                  if lead.assignedTo
+                    .table-avatar-row
+                      img.avatar-sm(src=lead.assignedTo.avatarUrl || '/images/avatar-sales-1.jpg', alt="")
+                      span= lead.assignedTo.name
+                  else
+                    span.text-muted Chưa gán
+                td.text-right(style="white-space:nowrap;")
+                  a.btn.btn-outline.btn-sm(href=`/leads/${lead._id}`) Xem
+                  | 
+                  a.btn.btn-ghost.btn-sm(href=`/leads/${lead._id}/edit`) Sửa
+                  if currentUser.role === 'ADMIN' || (lead.createdBy && lead.createdBy._id.toString() === currentUser._id.toString())
+                    | 
+                    button.btn.btn-ghost.btn-sm(type="button", style="color:#dc2626;", data-delete-lead=lead._id, data-lead-name=lead.fullName) Xóa
+      +paginationBar(pagination, '/leads', filters)
+
+    //- Kanban Pipeline View
+    #kanbanView.kanban-board.hidden
+      each st in ['NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL', 'WON', 'LOST']
+        - const colLeads = (allLeads || leads).filter(l => l.stage === st)
+        .kanban-col
+          .kanban-col-head
+            span= STAGE_LABELS[st]
+            span.kanban-count= colLeads.length
+          if colLeads.length === 0
+            .text-muted(style="font-size:12px;text-align:center;padding:18px 8px;") Trống
+          else
+            each lead in colLeads
+              .kanban-card
+                a.kanban-card-title(href=`/leads/${lead._id}`)= lead.fullName
+                .kanban-card-co= lead.company
+                .kanban-card-foot
+                  span.cell-money(style="font-size:12.5px;")= formatCurrencyVND(lead.estimatedValue)
+                  if lead.assignedTo
+                    img.avatar-sm(src=lead.assignedTo.avatarUrl || '/images/avatar-sales-1.jpg', alt=lead.assignedTo.name, title=lead.assignedTo.name)
+
+block scripts
+  script.
+    const btnTable = document.getElementById('btnTableView');
+    const btnKanban = document.getElementById('btnKanbanView');
+    const tableView = document.getElementById('tableView');
+    const kanbanView = document.getElementById('kanbanView');
+
+    if (btnTable && btnKanban && tableView && kanbanView) {
+      btnTable.addEventListener('click', () => {
+        btnTable.classList.add('active');
+        btnKanban.classList.remove('active');
+        tableView.classList.remove('hidden');
+        kanbanView.classList.add('hidden');
+      });
+      btnKanban.addEventListener('click', () => {
+        btnKanban.classList.add('active');
+        btnTable.classList.remove('active');
+        kanbanView.classList.remove('hidden');
+        tableView.classList.add('hidden');
+      });
+    }
+
+    document.querySelectorAll('[data-delete-lead]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.deleteLead;
+        const name = btn.dataset.leadName;
+        const ok = await window.confirmAction({
+          title: 'Xóa khách hàng tiềm năng',
+          message: `Bạn có chắc chắn muốn xóa khách hàng "${name}"?`,
+          confirmText: 'Xóa Lead',
+          danger: true,
+        });
+        if (!ok) return;
+        btn.disabled = true;
+        try {
+          await window.apiFetch(`/api/leads/${id}`, { method: 'DELETE' });
+          window.showToast('Đã xóa khách hàng tiềm năng.', 'success');
+          setTimeout(() => window.location.reload(), 500);
+        } catch (err) {
+          window.showToast(err.message, 'error');
+          btn.disabled = false;
+        }
+      });
+    });

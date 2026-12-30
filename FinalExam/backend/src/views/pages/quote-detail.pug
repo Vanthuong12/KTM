@@ -1,0 +1,215 @@
+extends ../layouts/main
+
+block pageHeading
+  = `Báo giá ${quote.quoteCode}`
+
+block topbarActions
+  a.btn.btn-outline.btn-sm.no-print(href=currentUser.role === 'ADMIN' ? '/quotes' : '/my-quotes') ← Quay lại
+  button.btn.btn-outline.btn-sm.no-print(type="button", onclick="window.print()") In báo giá
+  if currentUser.role === 'ADMIN' && quote.status === 'SUBMITTED'
+    button.btn.btn-danger.btn-sm.no-print(type="button", onclick="openReview('REJECTED')") Từ chối
+    button.btn.btn-success.btn-sm.no-print(type="button", onclick="openReview('APPROVED')") Phê duyệt
+  if currentUser.role === 'SALES' && quote.status === 'DRAFT'
+    button#submitDraftBtn.btn.btn-primary.btn-sm.no-print(type="button") Gửi duyệt ngay
+    button#deleteDraftBtn.btn.btn-danger.btn-sm.no-print(type="button") Xóa nháp
+
+block content
+  if quote.status === 'APPROVED'
+    .alert.alert-success
+      strong ✓ Báo giá đã được phê duyệt
+      if quote.reviewedBy
+        |  bởi #{quote.reviewedBy.name} lúc #{formatDateTimeVN(quote.reviewedAt)}.
+      if quote.reviewNote
+        div(style="margin-top:4px;") Ghi chú duyệt: #{quote.reviewNote}
+  else if quote.status === 'REJECTED'
+    .alert.alert-danger
+      strong ✕ Báo giá đã bị từ chối
+      if quote.reviewedBy
+        |  bởi #{quote.reviewedBy.name} lúc #{formatDateTimeVN(quote.reviewedAt)}.
+      div(style="margin-top:4px;") Lý do từ chối: #{quote.reviewNote}
+
+  .quote-sheet
+    .quote-sheet-head
+      div
+        .flex.items-center.gap-3
+          img(src="/images/app-icon.jpg", alt="ApexCRM", style="width:44px;height:44px;border-radius:10px;")
+          div
+            div(style="font-size:20px;font-weight:800;color:#0f2a4a;") BÁO GIÁ DỊCH VỤ
+            div(style="font-size:12.5px;color:#64748b;") ApexCRM Enterprise Sales Solution
+      .text-right
+        div(style="font-size:18px;font-weight:800;color:#2563eb;")= quote.quoteCode
+        div(style="margin:6px 0;")
+          span.badge(class=`badge-${quote.status}`)= QUOTE_STATUS_LABELS[quote.status]
+        div(style="font-size:12.5px;color:#64748b;")= `Hiệu lực đến: ${formatDateVN(quote.validUntil)}`
+
+    .meta-grid.mb-4
+      div
+        .meta-label Khách hàng
+        .meta-value= quote.leadId ? quote.leadId.fullName : '—'
+        div.cell-secondary= quote.leadId ? quote.leadId.company : ''
+        div.cell-secondary= quote.leadId ? `${quote.leadId.phone} · ${quote.leadId.email || ''}` : ''
+      div
+        .meta-label Nhân viên lập báo giá
+        .meta-value= quote.ownerId ? quote.ownerId.name : '—'
+        div.cell-secondary= quote.ownerId ? quote.ownerId.email : ''
+        div.cell-secondary= `Ngày cập nhật: ${formatDateTimeVN(quote.updatedAt)}`
+
+    div(style="margin:18px 0 12px;font-size:15px;font-weight:700;color:#0f2a4a;")= quote.title
+
+    .table-wrap
+      table.data-table
+        thead
+          tr
+            th(style="width:50px;") STT
+            th Hạng mục sản phẩm / dịch vụ
+            th.text-right Số lượng
+            th.text-right Đơn giá
+            th.text-right Thành tiền
+        tbody
+          each item, idx in quote.items
+            tr
+              td= idx + 1
+              td(style="font-weight:600;")= item.name
+              td.text-right= item.quantity
+              td.text-right= formatCurrencyVND(item.unitPrice)
+              td.text-right.cell-money= formatCurrencyVND(item.quantity * item.unitPrice)
+
+    .quote-totals
+      .quote-total-row
+        span Tạm tính
+        strong= formatCurrencyVND(quote.subtotalAmount)
+      .quote-total-row
+        span Chiết khấu (#{quote.discountPercent}%)
+        strong= `- ${formatCurrencyVND(quote.subtotalAmount - quote.totalAmount)}`
+      .quote-total-row.grand
+        span Tổng cộng
+        span= formatCurrencyVND(quote.totalAmount)
+
+    if quote.notes
+      .mt-4(style="padding-top:16px;border-top:1px solid #e2e8f0;")
+        .meta-label Ghi chú điều khoản
+        p(style="margin:6px 0 0;color:#334155;font-size:13.5px;")= quote.notes
+
+  //- Admin Review Modal
+  #reviewModal.modal-backdrop
+    .modal-dialog
+      .modal-head
+        h3#reviewModalTitle Xét duyệt báo giá
+        button.btn.btn-ghost.btn-sm(type="button", onclick="closeModal('reviewModal')") ✕
+      form#reviewForm
+        .modal-body
+          #reviewErr.alert.alert-danger.hidden
+          input#reviewDecision(type="hidden", name="decision")
+          .form-group
+            label.form-label#reviewNoteLabel Ghi chú xét duyệt
+            textarea#reviewNote.form-control(name="reviewNote", placeholder="Nhập nhận xét hoặc lý do từ chối...")
+        .modal-foot
+          button.btn.btn-outline(type="button", onclick="closeModal('reviewModal')") Hủy
+          button#reviewSubmitBtn.btn.btn-primary(type="submit") Xác nhận
+
+block scripts
+  script.
+    const quoteId = !{JSON.stringify(quote._id.toString())};
+
+    window.openReview = function (decision) {
+      document.getElementById('reviewDecision').value = decision;
+      document.getElementById('reviewErr').classList.add('hidden');
+      const title = document.getElementById('reviewModalTitle');
+      const label = document.getElementById('reviewNoteLabel');
+      const btn = document.getElementById('reviewSubmitBtn');
+      const note = document.getElementById('reviewNote');
+
+      if (decision === 'APPROVED') {
+        title.textContent = 'Phê duyệt báo giá (APPROVED)';
+        label.textContent = 'Ghi chú phê duyệt (tùy chọn)';
+        btn.className = 'btn btn-success';
+        btn.textContent = 'Xác nhận Duyệt';
+        note.required = false;
+      } else {
+        title.textContent = 'Từ chối báo giá (REJECTED)';
+        label.textContent = 'Lý do từ chối (bắt buộc) *';
+        btn.className = 'btn btn-danger';
+        btn.textContent = 'Xác nhận Từ chối';
+        note.required = true;
+      }
+      window.openModal('reviewModal');
+    };
+
+    const reviewForm = document.getElementById('reviewForm');
+    if (reviewForm) {
+      reviewForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('reviewErr');
+        const btn = document.getElementById('reviewSubmitBtn');
+        const decision = document.getElementById('reviewDecision').value;
+        const reviewNote = document.getElementById('reviewNote').value.trim();
+
+        errBox.classList.add('hidden');
+        if (decision === 'REJECTED' && !reviewNote) {
+          errBox.textContent = 'Vui lòng nhập lý do từ chối báo giá.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        btn.disabled = true;
+        try {
+          await window.apiFetch(`/api/quotes/${quoteId}/review`, {
+            method: 'PUT',
+            body: { decision, reviewNote },
+          });
+          window.showToast(
+            decision === 'APPROVED' ? 'Đã phê duyệt báo giá & chuyển Lead sang WON!' : 'Đã từ chối báo giá.',
+            'success'
+          );
+          setTimeout(() => window.location.reload(), 600);
+        } catch (err) {
+          errBox.textContent = err.message;
+          errBox.classList.remove('hidden');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
+    const submitDraftBtn = document.getElementById('submitDraftBtn');
+    if (submitDraftBtn) {
+      submitDraftBtn.addEventListener('click', async () => {
+        const ok = await window.confirmAction({
+          title: 'Gửi duyệt báo giá',
+          message: 'Gửi báo giá này cho Quản lý phê duyệt? Sau khi gửi sẽ không thể sửa hoặc xóa.',
+          confirmText: 'Gửi duyệt ngay',
+          danger: false,
+        });
+        if (!ok) return;
+        submitDraftBtn.disabled = true;
+        try {
+          await window.apiFetch(`/api/quotes/${quoteId}/submit`, { method: 'PUT', body: {} });
+          window.showToast('Đã gửi báo giá chờ duyệt!', 'success');
+          setTimeout(() => window.location.reload(), 500);
+        } catch (err) {
+          window.showToast(err.message, 'error');
+          submitDraftBtn.disabled = false;
+        }
+      });
+    }
+
+    const deleteDraftBtn = document.getElementById('deleteDraftBtn');
+    if (deleteDraftBtn) {
+      deleteDraftBtn.addEventListener('click', async () => {
+        const ok = await window.confirmAction({
+          title: 'Xóa bản nháp báo giá',
+          message: 'Bạn có chắc chắn muốn xóa vĩnh viễn bản nháp báo giá này?',
+          confirmText: 'Xóa bản nháp',
+          danger: true,
+        });
+        if (!ok) return;
+        deleteDraftBtn.disabled = true;
+        try {
+          await window.apiFetch(`/api/quotes/${quoteId}`, { method: 'DELETE' });
+          window.showToast('Đã xóa bản nháp.', 'success');
+          window.location.href = '/my-quotes';
+        } catch (err) {
+          window.showToast(err.message, 'error');
+          deleteDraftBtn.disabled = false;
+        }
+      });
+    }

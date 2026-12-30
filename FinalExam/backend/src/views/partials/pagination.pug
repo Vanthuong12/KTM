@@ -1,0 +1,28 @@
+mixin paginationBar(pagination, basePath, extraQuery)
+  if pagination && pagination.total > 0
+    -
+      const makeUrl = (p) => {
+        const params = new URLSearchParams();
+        if (extraQuery) {
+          Object.entries(extraQuery).forEach(([k, v]) => {
+            if (v !== undefined && v !== null && String(v).trim() !== '' && k !== 'page') {
+              params.set(k, String(v));
+            }
+          });
+        }
+        params.set('page', String(p));
+        return `${basePath}?${params.toString()}`;
+      };
+    .pagination-bar
+      div
+        | Hiển thị 
+        strong= `${pagination.from}–${pagination.to}`
+        |  trong tổng số 
+        strong= pagination.total
+        |  bản ghi
+      if pagination.totalPages > 1
+        .pagination-links
+          a.page-link(href=makeUrl(pagination.page - 1), class=!pagination.hasPrev ? 'disabled' : '') ‹
+          - for (let p = 1; p <= pagination.totalPages; p += 1)
+            a.page-link(href=makeUrl(p), class=p === pagination.page ? 'active' : '')= p
+          a.page-link(href=makeUrl(pagination.page + 1), class=!pagination.hasNext ? 'disabled' : '') ›
