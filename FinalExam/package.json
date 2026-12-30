@@ -1,0 +1,12 @@
+{
+  "name": "apexcrm-finalexam",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ApexCRM - Sales CRM (forwards root install/start to backend/)",
+  "scripts": {
+    "postinstall": "npm --prefix backend install",
+    "start": "npm --prefix backend start",
+    "dev": "npm --prefix backend run dev",
+    "seed": "npm --prefix backend run seed"
+  }
+}

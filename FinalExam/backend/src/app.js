@@ -20,6 +20,7 @@ const dashboardRoutes = require('./routes/dashboardRoutes');
 const webRoutes = require('./routes/webRoutes');
 
 const app = express();
+app.set('trust proxy', 1); // Required behind Render / reverse proxies for rate-limit & secure cookies
 
 // View engine (Pug)
 app.set('view engine', 'pug');
