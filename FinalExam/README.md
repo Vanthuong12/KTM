@@ -1,6 +1,6 @@
-# DOC.md – Tài liệu Dự án & Phân tích Thiết kế Hệ thống
+# README.md – Tài liệu Dự án & Phân tích Thiết kế Hệ thống
 
-> **Ghi chú:** Theo yêu cầu của dự án, `DOC.md` này thay thế `README.md` và tổng hợp đầy đủ cả **hướng dẫn cài đặt/chạy hệ thống**, **tài khoản demo**, **9 nội dung phân tích & thiết kế bắt buộc**, **API Contract chi tiết**, **cấu hình Progressive Web App (PWA)** và **kết quả kiểm thử thực tế**.
+> **Ghi chú:** Tài liệu này tổng hợp đầy đủ cả **hướng dẫn cài đặt/chạy hệ thống**, **tài khoản demo**, **9 nội dung phân tích & thiết kế bắt buộc**, **API Contract chi tiết**, **cấu hình Progressive Web App (PWA)** và **kết quả kiểm thử thực tế**.
 
 ---
 
@@ -336,7 +336,7 @@ FinalExam/
 │   ├── ApexCRM.postman_collection.json
 │   └── ApexCRM.postman_environment.json
 ├── .gitignore
-└── DOC.md
+└── README.md
 ```
 
 ---
