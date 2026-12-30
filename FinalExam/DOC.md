@@ -15,8 +15,6 @@
 | **Công nghệ** | Node.js, Express.js (MVC + Service Layer), MongoDB (Mongoose), Pug/HTML5/CSS3/JS, Progressive Web App (PWA), React Native (Expo) |
 | **Link Deploy (HTTPS)** | [https://ktm-rctd.onrender.com/login](https://ktm-rctd.onrender.com/login) |
 | **Link API Health Check** | [https://ktm-rctd.onrender.com/api/health](https://ktm-rctd.onrender.com/api/health) |
-| **Link APK Android** | *(Cập nhật sau khi build qua EAS Build)* |
-| **Link Video Demo** | *(Cập nhật link video)* |
 | **Postman Collection** | [`postman/ApexCRM.postman_collection.json`](./postman/ApexCRM.postman_collection.json) & [`postman/ApexCRM.postman_environment.json`](./postman/ApexCRM.postman_environment.json) |
 
 ### Tài khoản trình diễn (dữ liệu giả lập)
