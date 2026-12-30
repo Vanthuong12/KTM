@@ -14,16 +14,16 @@ function daysFromNow(days, hour = 9, minute = 0) {
   return d;
 }
 
-async function seed() {
-  await connectDatabase();
-
-  console.log('[SEED] Clearing existing collections...');
-  await Promise.all([
-    Consultation.deleteMany({}),
-    Quote.deleteMany({}),
-    Lead.deleteMany({}),
-    User.deleteMany({}),
-  ]);
+async function runSeed({ clearExisting = true } = {}) {
+  if (clearExisting) {
+    console.log('[SEED] Clearing existing collections...');
+    await Promise.all([
+      Consultation.deleteMany({}),
+      Quote.deleteMany({}),
+      Lead.deleteMany({}),
+      User.deleteMany({}),
+    ]);
+  }
 
   // Ensure indexes (including partial unique index on APPROVED quote per lead)
   await Promise.all([User.syncIndexes(), Lead.syncIndexes(), Quote.syncIndexes(), Consultation.syncIndexes()]);
@@ -365,11 +365,28 @@ async function seed() {
   console.log(`Sales A       : vy.tran@apexcrm.vn / ${env.SEED_SALES_PASSWORD}`);
   console.log(`Sales B       : nam.le@apexcrm.vn  / ${env.SEED_SALES_PASSWORD}`);
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
-
-  await mongoose.disconnect();
 }
 
-seed().catch((err) => {
-  console.error('[SEED] Failed:', err);
-  process.exit(1);
-});
+async function ensureSeeded() {
+  const userCount = await User.countDocuments();
+  if (userCount > 0) {
+    console.log(`[SEED] Database already has ${userCount} user(s). Skipping auto-seed.`);
+    return false;
+  }
+  console.log('[SEED] Empty database detected. Running one-time initial seed...');
+  await runSeed({ clearExisting: false });
+  return true;
+}
+
+if (require.main === module) {
+  (async () => {
+    await connectDatabase();
+    await runSeed({ clearExisting: true });
+    await mongoose.disconnect();
+  })().catch((err) => {
+    console.error('[SEED] Failed:', err);
+    process.exit(1);
+  });
+}
+
+module.exports = { runSeed, ensureSeeded };

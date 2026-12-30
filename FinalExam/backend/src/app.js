@@ -8,6 +8,7 @@ const cookieParser = require('cookie-parser');
 
 const env = require('./config/env');
 const connectDatabase = require('./config/db');
+const { ensureSeeded } = require('./seed');
 const formatters = require('./utils/formatters');
 const { uploadDir } = require('./middleware/upload');
 const { errorHandler, notFoundHandler } = require('./middleware/errorHandler');
@@ -108,6 +109,11 @@ app.use(errorHandler);
 
 async function start() {
   await connectDatabase();
+  try {
+    await ensureSeeded();
+  } catch (err) {
+    console.error('[SEED] Auto-seed error:', err.message);
+  }
   app.listen(env.PORT, '0.0.0.0', () => {
     console.log(`[SERVER] ApexCRM running at http://localhost:${env.PORT}`);
     console.log(`[API]    Health check:  http://localhost:${env.PORT}/api/health`);
